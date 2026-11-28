@@ -53,7 +53,7 @@ app.get('/healthz', (_q, r) => r.json({ ok: true }));
 app.get('/api/snapshot', limit(30), async (req, res) => {
   const lat = num(req.query.lat, -90, 90), lon = num(req.query.lon, -180, 180);
   if (lat == null || lon == null) return res.status(400).json({ error: 'lat/lon required' });
-  if (req.query.demo === '1') return res.json(demoSnapshot(lat, lon));
+  if (req.query.demo === '1') return res.json(demoSnapshot(lat, lon, req.query.hour == null ? null : Number(req.query.hour)));
   try { res.json(await cachedSnapshot(lat, lon)); } catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
 });
 

@@ -2,7 +2,7 @@ import { snapshotFrom } from './data.js';
 import { destination } from '../src/logic/smoke.js';
 
 /** Deterministic synthetic winter-in-the-plains scenario so the app runs with no keys or network. */
-export function demoSnapshot(lat = 28.61, lon = 77.21) {
+export function demoSnapshot(lat = 28.61, lon = 77.21, hour = null) {
   const offset = 19800;
   const startLocal = new Date(Date.now() + offset * 1000);
   startLocal.setUTCHours(0, 0, 0, 0);
@@ -30,7 +30,8 @@ export function demoSnapshot(lat = 28.61, lon = 77.21) {
     const [fl, fo] = destination(lat, lon, 315 + off, km);
     return { lat: fl, lon: fo, frp: 8 + i * 3, confidence: 'n', date: 'demo', time: '0000' };
   });
-  const snap = snapshotFrom({ lat, lon, aq, wx, firms: { status: 'demo', fires }, station: { status: 'demo', byKey: {} } });
+  const nowKeyOverride = hour == null ? undefined : time[48 + Math.max(0, Math.min(23, Math.round(hour)))].slice(0, 13);
+  const snap = snapshotFrom({ lat, lon, aq, wx, firms: { status: 'demo', fires }, station: { status: 'demo', byKey: {} }, nowKeyOverride });
   snap.meta.demo = true;
   return snap;
 }

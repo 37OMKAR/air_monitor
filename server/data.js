@@ -67,7 +67,7 @@ export async function buildSnapshot(lat, lon, env = process.env) {
 }
 
 /** Pure assembly step (also used by demo mode and tests). */
-export function snapshotFrom({ lat, lon, aq, wx, firms, station }) {
+export function snapshotFrom({ lat, lon, aq, wx, firms, station, nowKeyOverride }) {
   const offset = aq.utc_offset_seconds ?? 0;
   const wxIdx = Object.fromEntries((wx.hourly?.time || []).map((t, i) => [t, i]));
   const g = (name, t) => { const i = wxIdx[t]; return i == null ? null : wx.hourly[name][i]; };
@@ -83,7 +83,7 @@ export function snapshotFrom({ lat, lon, aq, wx, firms, station }) {
     };
   });
 
-  const nowKey = localNowKey(offset);
+  const nowKey = nowKeyOverride ?? localNowKey(offset);
   let nowIndex = hours.findIndex((h) => h.time.slice(0, 13) === nowKey.slice(0, 13));
   if (nowIndex < 0) nowIndex = Math.min(48, hours.length - 1);
 

@@ -20,3 +20,11 @@ describe('demo scenario', () => {
     expect(p.doseSavedUg).toBeGreaterThan(0);
   });
 });
+
+describe('demo hour override', () => {
+  it('can pin the clock to a daytime hour', () => {
+    const d = demoSnapshot(28.61, 77.21, 15);
+    expect(Number(d.hours[d.nowIndex].time.slice(11, 13))).toBe(15);
+    expect(d.hours[d.nowIndex].pm25c).toBeLessThan(120);
+  });
+});

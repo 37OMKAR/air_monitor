@@ -4,5 +4,5 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   server: { proxy: { '/api': 'http://localhost:8080' } },
-  test: { environment: 'node', include: ['src/**/*.test.js', 'server/**/*.test.js'] },
+  test: { environment: 'node', include: ['src/**/*.test.{js,jsx}', 'server/**/*.test.js'] },
 });

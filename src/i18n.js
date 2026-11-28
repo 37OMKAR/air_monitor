@@ -30,6 +30,9 @@ const D = {
   next24: { en: 'Next 24 hours', hi: 'अगले 24 घंटे', mr: 'पुढील 24 तास', pa: 'ਅਗਲੇ 24 ਘੰਟੇ' },
   hourEq: { en: 'An hour outdoors here ≈', hi: 'यहाँ बाहर एक घंटा ≈', mr: 'इथे बाहेर एक तास ≈', pa: 'ਇੱਥੇ ਬਾਹਰ ਇੱਕ ਘੰਟਾ ≈' },
   eta: { en: 'Smoke could arrive in about', hi: 'धुआँ लगभग इतने समय में पहुँच सकता है', mr: 'धूर साधारण इतक्या वेळात पोहोचू शकतो', pa: 'ਧੂੰਆਂ ਲਗਭਗ ਇੰਨੇ ਸਮੇਂ ਵਿੱਚ ਪਹੁੰਚ ਸਕਦਾ ਹੈ' },
+  humidity: { en: 'Humidity', hi: 'नमी', mr: 'आर्द्रता', pa: 'ਨਮੀ' },
+  wind: { en: 'Wind', hi: 'हवा', mr: 'वारा', pa: 'ਹਵਾ' },
+  vent: { en: 'Ventilation', hi: 'वायु-संचार', mr: 'वायुवीजन', pa: 'ਹਵਾਦਾਰੀ' },
   loading: { en: 'Loading…', hi: 'लोड हो रहा है…', mr: 'लोड होत आहे…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
 };
 export const t = (lang, k) => D[k]?.[lang] ?? D[k]?.en ?? k;

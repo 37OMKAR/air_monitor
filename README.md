@@ -6,9 +6,9 @@
 
 **Smog is not one number. Saans turns free satellite and weather data into a plan for *each* family member: when to step out, what it costs your lungs, and what that equals in cigarettes.**
 
-![tests](https://img.shields.io/badge/tests-51%20passing-1F7A63?style=for-the-badge) ![React](https://img.shields.io/badge/React%20·%20Vite%20·%20Tailwind-14231F?style=for-the-badge) ![Gemini](https://img.shields.io/badge/Gemini-function%20calling-D97757?style=for-the-badge) ![Cloud Run](https://img.shields.io/badge/Cloud%20Run-ready-C77700?style=for-the-badge) ![Languages](https://img.shields.io/badge/en%20·%20हिन्दी%20·%20मराठी%20·%20ਪੰਜਾਬੀ-4A5A55?style=for-the-badge)
+![tests](https://img.shields.io/badge/tests-58%20passing-1F7A63?style=for-the-badge) ![React](https://img.shields.io/badge/React%20·%20Vite%20·%20Tailwind-14231F?style=for-the-badge) ![Gemini](https://img.shields.io/badge/Gemini-function%20calling-D97757?style=for-the-badge) ![Cloud Run](https://img.shields.io/badge/Cloud%20Run-ready-C77700?style=for-the-badge) ![Languages](https://img.shields.io/badge/en%20·%20हिन्दी%20·%20मराठी%20·%20ਪੰਜਾਬੀ-4A5A55?style=for-the-badge)
 
-<img src="docs/screens/1-today.png" width="250" alt="Today: sky hero that changes with air quality and time of day"> &nbsp; <img src="docs/screens/1b-sheet.png" width="250" alt="Hourly bottom sheet with best window"> &nbsp; <img src="docs/screens/3-plans.png" width="250" alt="Per-person plan cards">
+<img src="docs/screens/1c-day.png" width="250" alt="Clean afternoon: lavender sky, golden field"> &nbsp; <img src="docs/screens/1-today.png" width="250" alt="Smog night: indigo sky and moon"> &nbsp; <img src="docs/screens/3-plans.png" width="250" alt="Per-person plan cards">
 
 </div>
 
@@ -77,7 +77,7 @@ Real data needs free keys (all optional; features degrade gracefully):
 
 ```bash
 cp .env.example .env && export $(grep -v '^#' .env | xargs) && npm run dev
-npm test               # 51 tests
+npm test               # 58 tests
 ```
 
 ### Deploy to Cloud Run
@@ -93,7 +93,7 @@ The multi-stage `Dockerfile` runs the test suite during the build, ships only pr
 - **Code quality** — small pure modules with one responsibility each; config in editable JSON; server split into data / planner / Gemini / HTTP; CI workflow.
 - **Security** — Gemini/FIRMS/OpenAQ keys exist only on the server; input validation and clamping on every endpoint; per-IP rate limits; CSP, `nosniff`, `X-Frame-Options`, `Permissions-Policy`; image size cap; no user data stored server-side; tool arguments validated before execution.
 - **Efficiency** — 15-minute snapshot cache keyed by ~1 km grid; one parallel fetch fan-out; dark-channel analysis on a 128-px downscale; Gemini image upload downscaled to 768 px.
-- **Testing** — 51 Vitest tests: formulas, thresholds, edge cases (calm wind, missing data, outlier stations, bad input), Gemini tool loop with a mocked API, number-guard behaviour, HTTP validation, demo scenario.
+- **Testing** — 58 Vitest tests: formulas, thresholds, edge cases (calm wind, missing data, outlier stations, bad input), Gemini tool loop with a mocked API, number-guard behaviour, HTTP validation, demo scenario.
 - **Accessibility** — 18 px base font, large touch targets, skip link, landmarks, `aria-current` navigation, labelled controls, dialog semantics with Escape to close, visible focus ring, reduced-motion support, colour never the only signal (text legend + labels), voice read-aloud, `lang` follows the chosen language.
 - **Problem alignment** — every item of the brief (data sources, six modules, GenAI rules, sensors, UI flow) maps to a file below.
 
@@ -114,7 +114,7 @@ An honest self-score (out of 10), with what is strong and what would improve it.
 | **Code quality** | 8 | Pure single-purpose modules, config in JSON, server split into data/planner/Gemini/HTTP, CI | `components.jsx` is one large file; no linter/formatter; plain JS, not TypeScript |
 | **Security** | 8 | Keys server-only, validation + clamping on every endpoint, tool args validated, rate limits (client IP behind Cloud Run proxy), CSP and security headers, no server-side user data | Rate limiter is per-instance memory; no auth by design; `style-src` allows inline styles |
 | **Efficiency** | 8 | 15-min snapshot cache, parallel fetches, image downscaling, `html2canvas` lazy-loaded (main bundle 402 kB, 124 kB gzip) | Leaflet is in the main bundle; no service worker or offline cache |
-| **Testing** | 7 | 51 tests across formulas, edge cases, mocked Gemini loop, number guard, HTTP validation | No component or end-to-end tests in CI; live APIs untested |
+| **Testing** | 7 | 58 tests across formulas, edge cases, mocked Gemini loop, number guard, HTTP validation | No component or end-to-end tests in CI; live APIs untested |
 | **Accessibility** | 8 | Large type and targets, skip link, landmarks, dialog semantics, focus ring, reduced motion, text legends not colour-only, read-aloud | No automated axe audit run; contrast of muted text not formally measured; non-Latin fonts rely on system fallbacks |
 | **Problem alignment** | 8 | Every item in the brief has a module, with the "LLM never does arithmetic" guard | Emission factors unverified; only labels fully translated; live data paths exercised via mocks and demo only |
 
