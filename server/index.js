@@ -63,7 +63,7 @@ app.post('/api/sky', limit(6), async (req, res) => {
 
 if (fs.existsSync(dist)) {
   app.use(express.static(dist, { maxAge: '1h' }));
-  app.get('*', (_q, r) => r.sendFile(path.join(dist, 'index.html')));
+  app.use((req, r, next) => (req.method === 'GET' && !req.path.startsWith('/api') ? r.sendFile(path.join(dist, 'index.html')) : next()));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

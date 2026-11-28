@@ -1,0 +1,6 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html { font-size: 18px; }
+.btn { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold bg-teal-700 text-white active:bg-teal-800 disabled:opacity-50; }
+.btn-ghost { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold border-2 border-teal-700 text-teal-800 bg-white; }
+.card { @apply bg-white rounded-3xl shadow p-4; }
+.inp { @apply w-full min-h-[3rem] rounded-xl border-2 border-slate-300 px-3 bg-white; }
