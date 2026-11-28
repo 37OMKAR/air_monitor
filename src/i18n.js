@@ -26,6 +26,10 @@ const D = {
   emit: { en: 'Emit', hi: 'उत्सर्जन', mr: 'उत्सर्जन', pa: 'ਨਿਕਾਸ' },
   breathe: { en: 'Breathe', hi: 'साँस में', mr: 'श्वासात', pa: 'ਸਾਹ ਵਿੱਚ' },
   demo: { en: 'Try demo (Delhi, no keys needed)', hi: 'डेमो आज़माएँ (दिल्ली)', mr: 'डेमो वापरा (दिल्ली)', pa: 'ਡੈਮੋ ਅਜ਼ਮਾਓ (ਦਿੱਲੀ)' },
+  now: { en: 'Right now', hi: 'अभी', mr: 'आत्ता', pa: 'ਹੁਣ' },
+  next24: { en: 'Next 24 hours', hi: 'अगले 24 घंटे', mr: 'पुढील 24 तास', pa: 'ਅਗਲੇ 24 ਘੰਟੇ' },
+  hourEq: { en: 'An hour outdoors here ≈', hi: 'यहाँ बाहर एक घंटा ≈', mr: 'इथे बाहेर एक तास ≈', pa: 'ਇੱਥੇ ਬਾਹਰ ਇੱਕ ਘੰਟਾ ≈' },
+  eta: { en: 'Smoke could arrive in about', hi: 'धुआँ लगभग इतने समय में पहुँच सकता है', mr: 'धूर साधारण इतक्या वेळात पोहोचू शकतो', pa: 'ਧੂੰਆਂ ਲਗਭਗ ਇੰਨੇ ਸਮੇਂ ਵਿੱਚ ਪਹੁੰਚ ਸਕਦਾ ਹੈ' },
   loading: { en: 'Loading…', hi: 'लोड हो रहा है…', mr: 'लोड होत आहे…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
 };
 export const t = (lang, k) => D[k]?.[lang] ?? D[k]?.en ?? k;

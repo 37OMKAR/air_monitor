@@ -10,11 +10,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(__dirname, '../dist');
 export const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1); // Cloud Run terminates TLS: use the real client IP for rate limiting
 app.use((_q, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
     'Permissions-Policy': 'geolocation=(self), camera=(self), accelerometer=(self), microphone=()',
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
   });
   next();
 });

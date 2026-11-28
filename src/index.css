@@ -1,9 +1,9 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 html { font-size: 18px; }
-.btn { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold bg-teal-700 text-white active:bg-teal-800 disabled:opacity-50; }
-.btn-ghost { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold border-2 border-teal-700 text-teal-800 bg-white; }
-.card { @apply bg-white rounded-3xl shadow p-4; }
-.inp { @apply w-full min-h-[3rem] rounded-xl border-2 border-slate-300 px-3 bg-white; }
-
-:focus-visible { outline: 3px solid #0f172a; outline-offset: 2px; }
+.btn { @apply min-h-[3.25rem] px-5 rounded-2xl font-bold bg-ink text-paper active:opacity-90 disabled:opacity-40; }
+.btn-ghost { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold border-2 border-ink text-ink bg-transparent; }
+.card { @apply bg-white rounded-3xl border border-line p-4; }
+.inp { @apply w-full min-h-[3rem] rounded-xl border-2 border-line px-3 bg-white; }
+h1, h2, h3, .font-display { font-family: 'Fraunces', Georgia, serif; }
+:focus-visible { outline: 3px solid #14231F; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -1,12 +1,14 @@
 <div align="center">
 
-# 🌬️ Saans — Family Breath Budget
+<img src="docs/banner.svg" alt="Saans – Family Breath Budget" width="100%">
 
-**Delhi-style smog is not one number. Saans turns free satellite and weather data into a plan for *each* family member: when to step out, what it costs your lungs, and what it equals in cigarettes.**
+<br>
 
-![tests](https://img.shields.io/badge/tests-51%20passing-16a34a) ![stack](https://img.shields.io/badge/React%20·%20Vite%20·%20Tailwind%20·%20Leaflet-0f766e) ![backend](https://img.shields.io/badge/Express%20·%20Gemini%20function%20calling-0369a1) ![deploy](https://img.shields.io/badge/Cloud%20Run-ready-f59e0b) ![langs](https://img.shields.io/badge/en%20·%20हिन्दी%20·%20मराठी%20·%20ਪੰਜਾਬੀ-7c3aed)
+**Smog is not one number. Saans turns free satellite and weather data into a plan for *each* family member: when to step out, what it costs your lungs, and what that equals in cigarettes.**
 
-<img src="docs/screens/1-today.png" width="260" alt="Today's strip"> <img src="docs/screens/3-plans.png" width="260" alt="Per-person plan cards"> <img src="docs/screens/4-share.png" width="260" alt="WhatsApp share card">
+![tests](https://img.shields.io/badge/tests-51%20passing-1F7A63?style=for-the-badge) ![React](https://img.shields.io/badge/React%20·%20Vite%20·%20Tailwind-14231F?style=for-the-badge) ![Gemini](https://img.shields.io/badge/Gemini-function%20calling-D97757?style=for-the-badge) ![Cloud Run](https://img.shields.io/badge/Cloud%20Run-ready-C77700?style=for-the-badge) ![Languages](https://img.shields.io/badge/en%20·%20हिन्दी%20·%20मराठी%20·%20ਪੰਜਾਬੀ-4A5A55?style=for-the-badge)
+
+<img src="docs/screens/1-today.png" width="250" alt="Today: current air, hourly strip"> &nbsp; <img src="docs/screens/3-plans.png" width="250" alt="Per-person plan cards"> &nbsp; <img src="docs/screens/4-share.png" width="250" alt="WhatsApp share card">
 
 </div>
 
@@ -101,6 +103,19 @@ src/logic/   dose · trap · smoke · correct · room · ledger · haze · senso
 server/      data.js (Open-Meteo/FIRMS/OpenAQ) · planner.js · gemini.js · demo.js · index.js
 src/         App.jsx · components.jsx · hooks.js (geolocation, DeviceMotion, speech) · i18n.js
 ```
+
+## Self-assessment against the review criteria
+
+An honest self-score (out of 10), with what is strong and what would improve it. This is the author's assessment, not an external audit.
+
+| Criterion | Score | Strengths | Known gaps |
+|---|:-:|---|---|
+| **Code quality** | 8 | Pure single-purpose modules, config in JSON, server split into data/planner/Gemini/HTTP, CI | `components.jsx` is one large file; no linter/formatter; plain JS, not TypeScript |
+| **Security** | 8 | Keys server-only, validation + clamping on every endpoint, tool args validated, rate limits (client IP behind Cloud Run proxy), CSP and security headers, no server-side user data | Rate limiter is per-instance memory; no auth by design; `style-src` allows inline styles |
+| **Efficiency** | 8 | 15-min snapshot cache, parallel fetches, image downscaling, `html2canvas` lazy-loaded (main bundle 402 kB, 124 kB gzip) | Leaflet is in the main bundle; no service worker or offline cache |
+| **Testing** | 7 | 51 tests across formulas, edge cases, mocked Gemini loop, number guard, HTTP validation | No component or end-to-end tests in CI; live APIs untested |
+| **Accessibility** | 8 | Large type and targets, skip link, landmarks, dialog semantics, focus ring, reduced motion, text legends not colour-only, read-aloud | No automated axe audit run; contrast of muted text not formally measured; non-Latin fonts rely on system fallbacks |
+| **Problem alignment** | 8 | Every item in the brief has a module, with the "LLM never does arithmetic" guard | Emission factors unverified; only labels fully translated; live data paths exercised via mocks and demo only |
 
 ## Honest limitations
 

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="Saans – Family Breath Budget">
+  <rect width="1200" height="360" fill="#14231F"/>
+  <g opacity=".9">
+    <rect x="700" y="60" width="26" height="240" rx="8" fill="#B3261E"/><rect x="734" y="50" width="26" height="250" rx="8" fill="#B3261E"/>
+    <rect x="768" y="70" width="26" height="230" rx="8" fill="#B3261E"/><rect x="802" y="110" width="26" height="190" rx="8" fill="#B3261E"/>
+    <rect x="836" y="170" width="26" height="130" rx="8" fill="#C77700"/><rect x="870" y="230" width="26" height="70" rx="8" fill="#1F7A63"/>
+    <rect x="904" y="244" width="26" height="56" rx="8" fill="#1F7A63"/><rect x="938" y="190" width="26" height="110" rx="8" fill="#C77700"/>
+    <rect x="972" y="120" width="26" height="180" rx="8" fill="#B3261E"/><rect x="1006" y="70" width="26" height="230" rx="8" fill="#B3261E"/>
+    <rect x="1040" y="58" width="26" height="242" rx="8" fill="#B3261E"/><rect x="1074" y="64" width="26" height="236" rx="8" fill="#B3261E"/>
+  </g>
+  <text x="70" y="170" font-family="Georgia, serif" font-weight="700" font-size="96" fill="#F6F3EC">Saans</text>
+  <text x="74" y="222" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#E9C9B8">Family Breath Budget</text>
+  <text x="74" y="272" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#CFE0DA">When to step out, what it costs each lungful, in cigarettes.</text>
+</svg>

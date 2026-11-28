@@ -31,7 +31,7 @@ export default function App() {
   return (
     <div className="max-w-md mx-auto p-4 pb-28 space-y-4">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute bg-white p-2">Skip to content</a>
-      <header className="flex items-center justify-between"><h1 className="text-3xl font-extrabold text-teal-800 leading-tight">Saans<span className="block text-sm font-medium">Family Breath Budget</span></h1>
+      <header className="flex items-center justify-between"><h1 className="text-3xl font-extrabold text-ink leading-tight font-display">Saans<span className="block text-sm font-medium">Family Breath Budget</span></h1>
         <select aria-label="Language" className="inp !w-auto" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></header>
       {demo && !setup && <p className="card bg-amber-50 text-sm" role="status">Demo data – synthetic scenario, not real air quality.</p>}
       {err && <p className="card bg-red-50 text-red-800" role="alert">{err}</p>}
@@ -43,9 +43,9 @@ export default function App() {
         {tab === 'sky' && <SkyCheck lang={lang} />}
       </>)}</main>
       {share && <ShareModal card={share} lang={lang} onClose={() => setShare(null)} />}
-      {!setup && <nav aria-label="Sections" className="fixed bottom-0 inset-x-0 bg-white border-t grid grid-cols-6 z-[999] pb-[env(safe-area-inset-bottom)]">
-        {['today', 'plans', 'room', 'ledger', 'sky'].map((k) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)} className={`py-4 text-xs font-semibold ${tab === k ? 'text-teal-700 border-t-4 border-teal-700' : 'text-slate-500'}`}>{t(lang, k)}</button>)}
-        <button aria-label="Family settings" onClick={() => setSetup(true)} className="py-4 text-sm text-slate-500">⚙</button></nav>}
+      {!setup && <nav aria-label="Sections" className="fixed bottom-0 inset-x-0 bg-paper border-t border-line grid grid-cols-6 z-[999] pb-[env(safe-area-inset-bottom)]">
+        {['today', 'plans', 'room', 'ledger', 'sky'].map((k) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)} className={`py-4 text-xs font-semibold ${tab === k ? 'text-ink border-t-4 border-clay' : 'text-mute'}`}>{t(lang, k)}</button>)}
+        <button aria-label="Family settings" onClick={() => setSetup(true)} className="py-4 text-sm text-mute">⚙</button></nav>}
     </div>
   );
 }

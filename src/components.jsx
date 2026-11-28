@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import html2canvas from 'html2canvas';
 import { t, ACTIVITIES, VOICE } from './i18n.js';
 import { speak } from './hooks.js';
 import { roomEstimate } from './logic/room.js';
@@ -9,17 +8,27 @@ import { hazeScore } from './logic/haze.js';
 import { destination } from './logic/smoke.js';
 import { postSky } from './api.js';
 import { compareChoices, choiceIds } from './logic/ledger.js';
+import { doseOf } from './logic/dose.js';
 
-const COL = { red: '#dc2626', amber: '#f59e0b', green: '#16a34a', unknown: '#94a3b8' };
+const COL = { red: '#B3261E', amber: '#C77700', green: '#1F7A63', unknown: '#94a3b8' };
 const pad = (h) => String(h % 24).padStart(2, '0') + ':00';
 
 export function Strip({ snap, lang }) {
   const hrs = snap.hours.slice(snap.nowIndex, snap.nowIndex + 24);
   const max = Math.max(50, ...hrs.map((h) => h.pm25c ?? 0));
   const b = snap.best;
+  const cur = snap.hours[snap.nowIndex];
+  const cigH = cur.pm25c == null ? null : doseOf([{ conc: cur.pm25c, place: 'outdoor', activity: 'light', hours: 1 }], 30).cigarettes;
   return (
+    <>
+    <section className="rounded-[28px] bg-ink text-paper p-5 space-y-2" aria-label="Air right now">
+      <p className="text-xs tracking-widest uppercase text-[#E9C9B8]">{cur.trapped ? t(lang, 'trapped') : t(lang, 'now')}</p>
+      <p className="flex items-baseline gap-2"><span className="font-display font-bold text-7xl leading-none">{Math.round(cur.pm25c ?? 0)}</span><span className="text-[#CFE0DA]">µg/m³ PM2.5</span></p>
+      {cigH != null && <p className="text-lg leading-snug">{t(lang, 'hourEq')} <b className="text-[#F2B497]">{cigH.toFixed(1)} {t(lang, 'cig')}</b></p>}
+      {b && <p className="rounded-2xl bg-[#2A3F39] p-3 font-semibold">{t(lang, 'best')}: {pad(b.startHour)}–{pad(b.endHour)}</p>}
+    </section>
     <div className="card">
-      <h2 className="text-xl font-bold">{t(lang, 'today')}</h2>
+      <h2 className="text-xl font-bold">{t(lang, 'next24')}</h2>
       <div className="flex items-end gap-[2px] h-32 mt-3" role="img" aria-label="Hourly PM2.5, colour shows smog trapping">
         {hrs.map((h, i) => {
           const inBest = b && snap.nowIndex + i >= b.startIndex && snap.nowIndex + i < b.startIndex + 2;
@@ -27,12 +36,16 @@ export function Strip({ snap, lang }) {
             style={{ height: `${Math.max(6, ((h.pm25c ?? 0) / max) * 100)}%`, background: COL[h.level], outline: inBest ? '3px solid #0f172a' : 'none' }} />;
         })}
       </div>
-      <div className="flex justify-between text-xs text-slate-500 mt-1">{[0, 6, 12, 18, 23].map((i) => <span key={i}>{pad(Number(hrs[i]?.time.slice(11, 13)))}</span>)}</div>
-      <div className="flex flex-wrap gap-3 text-sm mt-2"><span style={{ color: COL.red }}>■ {t(lang, 'trapped')}</span><span style={{ color: COL.amber }}>■ OK</span><span style={{ color: COL.green }}>■ Ventilated</span></div>
-      {b && <p className="mt-3 text-lg font-semibold">{t(lang, 'best')}: {pad(b.startHour)}–{pad(b.endHour)}</p>}
-      <p className="text-sm mt-2">{snap.smoke.label}{snap.smoke.etaHours != null ? ` · ETA ≥ ${Math.round(snap.smoke.etaHours)} h` : ''}</p>
-      <p className="text-xs text-slate-500 mt-1">{snap.correction.ok ? `PM2.5 corrected ×${snap.correction.r.toFixed(2)} using ${snap.correction.station?.name} (${snap.correction.n} h)` : 'Model values (no station correction)'} · fires: {snap.meta.sources.firms}</p>
+      <div className="flex justify-between text-xs text-mute mt-1">{[0, 6, 12, 18, 23].map((i) => <span key={i}>{pad(Number(hrs[i]?.time.slice(11, 13)))}</span>)}</div>
+      <div className="flex flex-wrap gap-3 text-sm mt-2"><span style={{ color: COL.red }}>■ {t(lang, 'trapped')}</span><span style={{ color: COL.amber }}>■ Mixed</span><span style={{ color: COL.green }}>■ Ventilated</span></div>
+
+      <p className="text-xs text-mute mt-1">{snap.correction.ok ? `PM2.5 corrected ×${snap.correction.r.toFixed(2)} using ${snap.correction.station?.name} (${snap.correction.n} h)` : 'Model values (no station correction)'} · fires: {snap.meta.sources.firms}</p>
     </div>
+    <div className="rounded-3xl bg-[#FFF1E8] border border-[#F0C9B2] p-4 flex gap-3 items-start" role="status">
+      <span className="mt-2 h-3 w-3 rounded-full bg-clay shrink-0" aria-hidden="true" />
+      <div><p className="font-bold">{snap.smoke.label}</p>{snap.smoke.etaHours != null && <p className="text-sm text-mute">{t(lang, 'eta')} {Math.round(snap.smoke.etaHours)} h</p>}</div>
+    </div>
+    </>
   );
 }
 
@@ -52,7 +65,7 @@ export function MapView({ snap, here }) {
     L.circleMarker(here ? [here.lat, here.lon] : [lat, lon], { radius: 8, color: '#fff', fillColor: '#0d9488', fillOpacity: 1, weight: 3 }).addTo(map);
     return () => map.remove();
   }, [snap, here]);
-  return <div className="card p-2"><div ref={el} className="h-72 rounded-2xl" /><p className="text-xs text-slate-500 mt-1 px-2">NASA GIBS true colour (yesterday) · red dots = VIIRS fires (24 h) · orange wedge = upwind ±30°, 400 km</p></div>;
+  return <div className="card p-2"><div ref={el} className="h-72 rounded-2xl" /><p className="text-xs text-mute mt-1 px-2">NASA GIBS true colour (yesterday) · red dots = VIIRS fires (24 h) · orange wedge = upwind ±30°, 400 km</p></div>;
 }
 
 export function Live({ snap, geo, motion, lang }) {
@@ -89,7 +102,7 @@ export function Setup({ init, lang, onDone, onDemo }) {
       ))}
       {fam.length < 8 && <button className="btn-ghost w-full" onClick={() => setFam([...fam, { id: 'm' + Date.now(), name: '', age: 30, activity: 'light', startHour: 7, durationH: 1 }])}>{t(lang, 'add')}</button>}
       <button className="btn-ghost w-full" onClick={locate}>{t(lang, 'locate')}</button>
-      <p className="text-sm text-slate-600" role="status">{loc ? `${loc.lat}, ${loc.lon}` : '—'}</p>
+      <p className="text-sm text-mute" role="status">{loc ? `${loc.lat}, ${loc.lon}` : '—'}</p>
       <button className="btn-ghost w-full" onClick={onDemo}>{t(lang, 'demo')}</button>
       <button className="btn w-full" disabled={!loc || fam.some((m) => !m.name)} onClick={() => onDone(fam, loc)}>{t(lang, 'start')}</button>
     </div>
@@ -108,8 +121,8 @@ export function PlanCards({ plan, lang, onShare }) {
             <span className="px-3 py-1 rounded-full text-white text-sm" style={{ background: { low: COL.green, moderate: COL.amber, high: COL.red }[c.risk] }}>{c.risk}</span></div>
           {c.headline && <p className="text-lg font-semibold">{c.headline}</p>}
           {c.numbers.recommended && <p>⏰ {pad(c.numbers.baseline?.startHour ?? 0)} → <b>{pad(c.numbers.recommended.startHour)}</b></p>}
-          <ul className="space-y-2">{c.tips.map((x, i) => <li key={i}><p className="text-lg">{x.text}</p><p className="text-sm text-slate-600">⚛ {x.physics}</p></li>)}</ul>
-          <p className="text-xl font-bold text-teal-800">{t(lang, 'saved')}: {Math.round(c.numbers.doseSavedUg)} µg ≈ {c.numbers.cigarettesSaved.toFixed(1)} {t(lang, 'cig')}</p>
+          <ul className="space-y-2">{c.tips.map((x, i) => <li key={i}><p className="text-lg">{x.text}</p><p className="text-sm text-mute">⚛ {x.physics}</p></li>)}</ul>
+          <p className="text-xl font-bold text-leaf">{t(lang, 'saved')}: {Math.round(c.numbers.doseSavedUg)} µg ≈ {c.numbers.cigarettesSaved.toFixed(1)} {t(lang, 'cig')}</p>
           <div className="flex gap-2"><button className="btn-ghost flex-1" onClick={() => speak(full(c), VOICE[lang])}>{t(lang, 'listen')}</button><button className="btn flex-1" onClick={() => onShare(c)}>{t(lang, 'share')}</button></div>
         </div>
       ))}
@@ -121,6 +134,7 @@ export function ShareModal({ card, lang, onClose }) {
   const ref = useRef(null);
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const send = async () => {
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(ref.current, { scale: 2, backgroundColor: '#ffffff' });
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
     const file = new File([blob], 'saans.png', { type: 'image/png' });
@@ -133,12 +147,12 @@ export function ShareModal({ card, lang, onClose }) {
     <div role="dialog" aria-modal="true" aria-label="Share card" className="fixed inset-0 bg-black/60 z-[1000] overflow-auto p-4" onClick={onClose}>
       <div className="max-w-sm mx-auto space-y-3" onClick={(e) => e.stopPropagation()}>
         <div ref={ref} className="bg-white rounded-3xl p-5 space-y-2">
-          <p className="text-teal-700 font-bold">Saans · Family Breath Budget</p>
+          <p className="text-leaf font-bold">Saans · Family Breath Budget</p>
           <h3 className="text-3xl font-bold">{card.name}</h3>
           {n.recommended && <p className="text-xl">⏰ {pad(n.recommended.startHour)}–{pad(n.recommended.endHour)}</p>}
           {card.tips.slice(0, 2).map((x, i) => <p key={i} className="text-lg">• {x.text}</p>)}
-          <p className="text-2xl font-bold text-teal-800">{Math.round(n.doseSavedUg)} µg ≈ {n.cigarettesSaved.toFixed(1)} {t(lang, 'cig')}</p>
-          <p className="text-xs text-slate-500">PM2.5 dose estimate, not medical advice.</p>
+          <p className="text-2xl font-bold text-leaf">{Math.round(n.doseSavedUg)} µg ≈ {n.cigarettesSaved.toFixed(1)} {t(lang, 'cig')}</p>
+          <p className="text-xs text-mute">PM2.5 dose estimate, not medical advice.</p>
         </div>
         <button className="btn w-full" onClick={send}>{t(lang, 'share')}</button>
         <button className="btn-ghost w-full" onClick={onClose}>✕</button>
@@ -182,10 +196,10 @@ export function SkyCheck({ lang }) {
   return (
     <div className="card space-y-3">
       <h2 className="text-xl font-bold">{t(lang, 'sky')}</h2>
-      <p className="text-sm text-slate-600">Point at the distant skyline or trees (not only blank sky). Works best in daylight.</p>
+      <p className="text-sm text-mute">Point at the distant skyline or trees (not only blank sky). Works best in daylight.</p>
       <label className="btn flex items-center justify-center cursor-pointer">📷<input type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} /></label>
       {busy && <p>{t(lang, 'loading')}</p>}
-      {res && <div className="text-lg space-y-1"><p>Haze score: <b>{res.hz.score.toFixed(0)}</b>/100 — {res.hz.label}</p>{res.text && <p>{res.text}</p>}{res.note && <p className="text-sm text-slate-500">{res.note}</p>}{res.err && <p className="text-sm text-red-700">{res.err}</p>}</div>}
+      {res && <div className="text-lg space-y-1"><p>Haze score: <b>{res.hz.score.toFixed(0)}</b>/100 — {res.hz.label}</p>{res.text && <p>{res.text}</p>}{res.note && <p className="text-sm text-mute">{res.note}</p>}{res.err && <p className="text-sm text-red-700">{res.err}</p>}</div>}
     </div>
   );
 }
@@ -200,7 +214,7 @@ export function Ledger({ snap, family, lang }) {
   return (
     <div className="card space-y-3">
       <h2 className="text-xl font-bold">{t(lang, 'ledger')}</h2>
-      <p className="text-sm text-slate-600">{t(lang, 'ledgerHelp')}</p>
+      <p className="text-sm text-mute">{t(lang, 'ledgerHelp')}</p>
       <div className="grid grid-cols-2 gap-2">
         <label>km<input className="inp" type="number" min="0.5" step="0.5" value={km} onChange={(e) => setKm(+e.target.value)} /></label>
         <label>{t(lang, 'name')}<select className="inp" value={who} onChange={(e) => setWho(+e.target.value)}>{family.map((m, i) => <option key={m.id} value={i}>{m.name}</option>)}</select></label>
@@ -208,7 +222,7 @@ export function Ledger({ snap, family, lang }) {
       <ul className="space-y-3">
         {rows.map((r) => (
           <li key={r.choice} className="border-t pt-2">
-            <p className="font-semibold text-lg">{r.label} <span className="text-sm font-normal text-slate-500">{Math.round(r.minutes)} min{r.verified ? '' : ' · indicative factors'}</span></p>
+            <p className="font-semibold text-lg">{r.label} <span className="text-sm font-normal text-mute">{Math.round(r.minutes)} min{r.verified ? '' : ' · indicative factors'}</span></p>
             <p className="text-sm">{t(lang, 'emit')}: {Math.round(r.emit.co2_g)} g CO₂</p>
             <div className="h-2 rounded bg-slate-100" aria-hidden="true"><div className="h-2 rounded bg-slate-600" style={{ width: `${(r.emit.co2_g / maxC) * 100}%` }} /></div>
             <p className="text-sm mt-1">{t(lang, 'breathe')}: {Math.round(r.breathe.doseUg)} µg ≈ {r.breathe.cigarettes.toFixed(2)} {t(lang, 'cig')}</p>
