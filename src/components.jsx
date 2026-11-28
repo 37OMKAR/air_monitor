@@ -8,6 +8,7 @@ import { roomEstimate } from './logic/room.js';
 import { hazeScore } from './logic/haze.js';
 import { destination } from './logic/smoke.js';
 import { postSky } from './api.js';
+import { compareChoices, choiceIds } from './logic/ledger.js';
 
 const COL = { red: '#dc2626', amber: '#f59e0b', green: '#16a34a', unknown: '#94a3b8' };
 const pad = (h) => String(h % 24).padStart(2, '0') + ':00';
@@ -68,7 +69,7 @@ export function Live({ snap, geo, motion, lang }) {
   );
 }
 
-export function Setup({ init, lang, onDone }) {
+export function Setup({ init, lang, onDone, onDemo }) {
   const [fam, setFam] = useState(init.family);
   const [loc, setLoc] = useState(init.loc);
   const upd = (i, k, v) => setFam(fam.map((m, j) => (j === i ? { ...m, [k]: v } : m)));
@@ -88,7 +89,8 @@ export function Setup({ init, lang, onDone }) {
       ))}
       {fam.length < 8 && <button className="btn-ghost w-full" onClick={() => setFam([...fam, { id: 'm' + Date.now(), name: '', age: 30, activity: 'light', startHour: 7, durationH: 1 }])}>{t(lang, 'add')}</button>}
       <button className="btn-ghost w-full" onClick={locate}>{t(lang, 'locate')}</button>
-      <p className="text-sm text-slate-600">{loc ? `${loc.lat}, ${loc.lon}` : '—'}</p>
+      <p className="text-sm text-slate-600" role="status">{loc ? `${loc.lat}, ${loc.lon}` : '—'}</p>
+      <button className="btn-ghost w-full" onClick={onDemo}>{t(lang, 'demo')}</button>
       <button className="btn w-full" disabled={!loc || fam.some((m) => !m.name)} onClick={() => onDone(fam, loc)}>{t(lang, 'start')}</button>
     </div>
   );
@@ -117,6 +119,7 @@ export function PlanCards({ plan, lang, onShare }) {
 
 export function ShareModal({ card, lang, onClose }) {
   const ref = useRef(null);
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   const send = async () => {
     const canvas = await html2canvas(ref.current, { scale: 2, backgroundColor: '#ffffff' });
     const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
@@ -127,7 +130,7 @@ export function ShareModal({ card, lang, onClose }) {
   };
   const n = card.numbers;
   return (
-    <div className="fixed inset-0 bg-black/60 z-[1000] overflow-auto p-4" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Share card" className="fixed inset-0 bg-black/60 z-[1000] overflow-auto p-4" onClick={onClose}>
       <div className="max-w-sm mx-auto space-y-3" onClick={(e) => e.stopPropagation()}>
         <div ref={ref} className="bg-white rounded-3xl p-5 space-y-2">
           <p className="text-teal-700 font-bold">Saans · Family Breath Budget</p>
@@ -183,6 +186,36 @@ export function SkyCheck({ lang }) {
       <label className="btn flex items-center justify-center cursor-pointer">📷<input type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} /></label>
       {busy && <p>{t(lang, 'loading')}</p>}
       {res && <div className="text-lg space-y-1"><p>Haze score: <b>{res.hz.score.toFixed(0)}</b>/100 — {res.hz.label}</p>{res.text && <p>{res.text}</p>}{res.note && <p className="text-sm text-slate-500">{res.note}</p>}{res.err && <p className="text-sm text-red-700">{res.err}</p>}</div>}
+    </div>
+  );
+}
+
+export function Ledger({ snap, family, lang }) {
+  const [km, setKm] = useState(5);
+  const [who, setWho] = useState(0);
+  const age = family[who]?.age ?? 30;
+  const conc = snap.hours[snap.nowIndex].pm25c ?? 0;
+  const rows = km > 0 ? compareChoices(choiceIds(), km, { conc, age }) : [];
+  const maxD = Math.max(1, ...rows.map((r) => r.breathe.doseUg)), maxC = Math.max(1, ...rows.map((r) => r.emit.co2_g));
+  return (
+    <div className="card space-y-3">
+      <h2 className="text-xl font-bold">{t(lang, 'ledger')}</h2>
+      <p className="text-sm text-slate-600">{t(lang, 'ledgerHelp')}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <label>km<input className="inp" type="number" min="0.5" step="0.5" value={km} onChange={(e) => setKm(+e.target.value)} /></label>
+        <label>{t(lang, 'name')}<select className="inp" value={who} onChange={(e) => setWho(+e.target.value)}>{family.map((m, i) => <option key={m.id} value={i}>{m.name}</option>)}</select></label>
+      </div>
+      <ul className="space-y-3">
+        {rows.map((r) => (
+          <li key={r.choice} className="border-t pt-2">
+            <p className="font-semibold text-lg">{r.label} <span className="text-sm font-normal text-slate-500">{Math.round(r.minutes)} min{r.verified ? '' : ' · indicative factors'}</span></p>
+            <p className="text-sm">{t(lang, 'emit')}: {Math.round(r.emit.co2_g)} g CO₂</p>
+            <div className="h-2 rounded bg-slate-100" aria-hidden="true"><div className="h-2 rounded bg-slate-600" style={{ width: `${(r.emit.co2_g / maxC) * 100}%` }} /></div>
+            <p className="text-sm mt-1">{t(lang, 'breathe')}: {Math.round(r.breathe.doseUg)} µg ≈ {r.breathe.cigarettes.toFixed(2)} {t(lang, 'cig')}</p>
+            <div className="h-2 rounded bg-slate-100" aria-hidden="true"><div className="h-2 rounded bg-orange-600" style={{ width: `${(r.breathe.doseUg / maxD) * 100}%` }} /></div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

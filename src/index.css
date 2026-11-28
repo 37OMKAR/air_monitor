@@ -4,3 +4,6 @@ html { font-size: 18px; }
 .btn-ghost { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold border-2 border-teal-700 text-teal-800 bg-white; }
 .card { @apply bg-white rounded-3xl shadow p-4; }
 .inp { @apply w-full min-h-[3rem] rounded-xl border-2 border-slate-300 px-3 bg-white; }
+
+:focus-visible { outline: 3px solid #0f172a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

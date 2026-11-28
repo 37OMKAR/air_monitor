@@ -4,11 +4,20 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { cachedSnapshot } from './data.js';
 import { makePlan, describeSky } from './gemini.js';
+import { demoSnapshot } from './demo.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(__dirname, '../dist');
 export const app = express();
 app.disable('x-powered-by');
+app.use((_q, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'geolocation=(self), camera=(self), accelerometer=(self), microphone=()',
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+  });
+  next();
+});
 app.use(express.json({ limit: '4mb' }));
 
 // Tiny per-IP rate limiter protecting the Gemini key from abuse.
@@ -43,14 +52,15 @@ app.get('/healthz', (_q, r) => r.json({ ok: true }));
 app.get('/api/snapshot', limit(30), async (req, res) => {
   const lat = num(req.query.lat, -90, 90), lon = num(req.query.lon, -180, 180);
   if (lat == null || lon == null) return res.status(400).json({ error: 'lat/lon required' });
+  if (req.query.demo === '1') return res.json(demoSnapshot(lat, lon));
   try { res.json(await cachedSnapshot(lat, lon)); } catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
 });
 
 app.post('/api/plan', limit(10), async (req, res) => {
-  const { lat, lon, lang, members: raw } = req.body || {};
+  const { lat, lon, lang, members: raw, demo } = req.body || {};
   const la = num(lat, -90, 90), lo = num(lon, -180, 180), members = sanitizeMembers(raw);
   if (la == null || lo == null || !members) return res.status(400).json({ error: 'Invalid lat/lon/members' });
-  try { res.json(await makePlan({ snapshot: await cachedSnapshot(la, lo), members, lang: LANGS.includes(lang) ? lang : 'en' })); }
+  try { res.json(await makePlan({ snapshot: demo ? demoSnapshot(la, lo) : await cachedSnapshot(la, lo), members, lang: LANGS.includes(lang) ? lang : 'en' })); }
   catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
 });
 

@@ -21,6 +21,11 @@ const D = {
   cig: { en: 'cigarettes', hi: 'सिगरेट के बराबर', mr: 'सिगारेट समतुल्य', pa: 'ਸਿਗਰਟ ਬਰਾਬਰ' },
   trapped: { en: 'Smog trapped', hi: 'धुआँ फँसा है', mr: 'धुके अडकले', pa: 'ਧੂੰਆਂ ਫਸਿਆ' },
   best: { en: 'Best time to go out', hi: 'बाहर जाने का सबसे अच्छा समय', mr: 'बाहेर जाण्याची उत्तम वेळ', pa: 'ਬਾਹਰ ਜਾਣ ਦਾ ਵਧੀਆ ਸਮਾਂ' },
+  ledger: { en: 'Trips', hi: 'यात्रा', mr: 'प्रवास', pa: 'ਯਾਤਰਾ' },
+  ledgerHelp: { en: 'For one trip: what your choice puts into the air, and what you breathe on the way.', hi: 'एक यात्रा में: आपका चुनाव हवा में क्या छोड़ता है और रास्ते में आप क्या साँस लेते हैं।', mr: 'एका प्रवासात: तुमची निवड हवेत काय सोडते आणि वाटेत तुम्ही काय श्वास घेता.', pa: 'ਇੱਕ ਯਾਤਰਾ ਲਈ: ਤੁਹਾਡੀ ਚੋਣ ਹਵਾ ਵਿੱਚ ਕੀ ਛੱਡਦੀ ਹੈ ਅਤੇ ਰਾਹ ਵਿੱਚ ਤੁਸੀਂ ਕੀ ਸਾਹ ਲੈਂਦੇ ਹੋ।' },
+  emit: { en: 'Emit', hi: 'उत्सर्जन', mr: 'उत्सर्जन', pa: 'ਨਿਕਾਸ' },
+  breathe: { en: 'Breathe', hi: 'साँस में', mr: 'श्वासात', pa: 'ਸਾਹ ਵਿੱਚ' },
+  demo: { en: 'Try demo (Delhi, no keys needed)', hi: 'डेमो आज़माएँ (दिल्ली)', mr: 'डेमो वापरा (दिल्ली)', pa: 'ਡੈਮੋ ਅਜ਼ਮਾਓ (ਦਿੱਲੀ)' },
   loading: { en: 'Loading…', hi: 'लोड हो रहा है…', mr: 'लोड होत आहे…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
 };
 export const t = (lang, k) => D[k]?.[lang] ?? D[k]?.en ?? k;

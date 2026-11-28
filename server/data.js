@@ -63,6 +63,11 @@ export async function buildSnapshot(lat, lon, env = process.env) {
     fetchFires(lat, lon, env.FIRMS_KEY).catch((e) => ({ status: 'error: ' + e.message, fires: [] })),
     fetchStation(lat, lon, env.OPENAQ_KEY).catch((e) => ({ status: 'error: ' + e.message, byKey: {} })),
   ]);
+  return snapshotFrom({ lat, lon, aq, wx, firms, station });
+}
+
+/** Pure assembly step (also used by demo mode and tests). */
+export function snapshotFrom({ lat, lon, aq, wx, firms, station }) {
   const offset = aq.utc_offset_seconds ?? 0;
   const wxIdx = Object.fromEntries((wx.hourly?.time || []).map((t, i) => [t, i]));
   const g = (name, t) => { const i = wxIdx[t]; return i == null ? null : wx.hourly[name][i]; };
