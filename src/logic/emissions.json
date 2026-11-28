@@ -1,0 +1,13 @@
+{
+  "_note": "INDICATIVE emission factors for comparing choices. Every row names its source family, but the numeric values are rounded planning figures NOT yet checked against the cited tables (verified:false). Replace with audited values before publishing results.",
+  "choices": {
+    "walk":        { "label": "Walk",               "co2_g_per_km": 0,   "pm25_mg_per_km": 0,  "speed_kmh": 4.5, "activity": "light",    "place": "outdoor",       "source": "No tailpipe emissions", "verified": true },
+    "cycle":       { "label": "Cycle",              "co2_g_per_km": 0,   "pm25_mg_per_km": 0,  "speed_kmh": 14,  "activity": "moderate", "place": "outdoor",       "source": "No tailpipe emissions", "verified": true },
+    "metro":       { "label": "Metro (per rider)",  "co2_g_per_km": 30,  "pm25_mg_per_km": 1,  "speed_kmh": 32,  "activity": "rest",     "place": "indoor_closed", "source": "Grid electricity share; IPCC AR6 WG3 Ch10 transport lifecycle ranges", "verified": false },
+    "bus":         { "label": "Bus (per rider)",    "co2_g_per_km": 40,  "pm25_mg_per_km": 5,  "speed_kmh": 18,  "activity": "rest",     "place": "vehicle_open",  "source": "IPCC 2006 Vol.2 Ch.3 fuel factors; EMEP/EEA Guidebook 2023 1.A.3.b", "verified": false },
+    "two_wheeler": { "label": "Petrol scooter",     "co2_g_per_km": 35,  "pm25_mg_per_km": 15, "speed_kmh": 25,  "activity": "light",    "place": "outdoor",       "source": "IPCC 2006 Vol.2 Ch.3; ARAI/MoPNG Indian vehicle emission factors (2008)", "verified": false },
+    "auto_cng":    { "label": "CNG auto-rickshaw",  "co2_g_per_km": 80,  "pm25_mg_per_km": 4,  "speed_kmh": 22,  "activity": "rest",     "place": "vehicle_open",  "source": "IPCC 2006 Vol.2 Ch.3; ARAI/MoPNG (2008)", "verified": false },
+    "car_petrol":  { "label": "Petrol car (AC)",    "co2_g_per_km": 150, "pm25_mg_per_km": 8,  "speed_kmh": 24,  "activity": "rest",     "place": "vehicle_ac",    "source": "IPCC 2006 Vol.2 Ch.3; EMEP/EEA Guidebook 2023 1.A.3.b", "verified": false },
+    "car_diesel":  { "label": "Diesel car (AC)",    "co2_g_per_km": 140, "pm25_mg_per_km": 12, "speed_kmh": 24,  "activity": "rest",     "place": "vehicle_ac",    "source": "IPCC 2006 Vol.2 Ch.3; EMEP/EEA Guidebook 2023 1.A.3.b", "verified": false }
+  }
+}

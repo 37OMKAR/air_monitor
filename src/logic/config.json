@@ -1,0 +1,26 @@
+{
+  "_note": "Editable assumption tables. Breathing rates (m3/h) are approximate values in the range of the US EPA Exposure Factors Handbook (2011) inhalation chapter; place factors are indicative indoor/outdoor and in-vehicle PM2.5 ratios. Tune both for your context.",
+  "cigarette": { "pm25_ugm3": 22, "volume_m3": 16 },
+  "placeFactor": {
+    "outdoor": 1.0,
+    "vehicle_open": 0.9,
+    "vehicle_ac": 0.6,
+    "indoor_open": 0.7,
+    "indoor_closed": 0.5,
+    "indoor_purifier": 0.25
+  },
+  "ageGroups": [
+    { "id": "infant", "maxAge": 2 },
+    { "id": "child", "maxAge": 12 },
+    { "id": "teen", "maxAge": 17 },
+    { "id": "adult", "maxAge": 59 },
+    { "id": "senior", "maxAge": 200 }
+  ],
+  "breathingRate": {
+    "infant": { "sleep": 0.12, "rest": 0.2, "light": 0.4, "moderate": 0.8, "heavy": 1.2 },
+    "child":  { "sleep": 0.25, "rest": 0.35, "light": 0.8, "moderate": 1.6, "heavy": 2.6 },
+    "teen":   { "sleep": 0.35, "rest": 0.45, "light": 1.1, "moderate": 2.2, "heavy": 3.8 },
+    "adult":  { "sleep": 0.4, "rest": 0.5, "light": 1.2, "moderate": 2.4, "heavy": 4.2 },
+    "senior": { "sleep": 0.35, "rest": 0.45, "light": 1.0, "moderate": 1.9, "heavy": 3.2 }
+  }
+}

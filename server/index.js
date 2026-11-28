@@ -1,0 +1,72 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import { cachedSnapshot } from './data.js';
+import { makePlan, describeSky } from './gemini.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.join(__dirname, '../dist');
+export const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '4mb' }));
+
+// Tiny per-IP rate limiter protecting the Gemini key from abuse.
+const hits = new Map();
+const limit = (max, windowMs = 60e3) => (req, res, next) => {
+  const k = `${req.ip}:${req.path}`, now = Date.now();
+  const arr = (hits.get(k) || []).filter((t) => now - t < windowMs);
+  if (arr.length >= max) return res.status(429).json({ error: 'Too many requests, try again in a minute.' });
+  arr.push(now); hits.set(k, arr);
+  if (hits.size > 5000) hits.clear();
+  next();
+};
+
+const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
+const ACT = ['rest', 'light', 'moderate', 'heavy'];
+const PLACES = ['indoor_open', 'indoor_closed', 'indoor_purifier'];
+const LANGS = ['en', 'hi', 'mr', 'pa'];
+
+export function sanitizeMembers(raw) {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 8) return null;
+  const out = [];
+  for (const [i, m] of raw.entries()) {
+    const age = num(m.age, 0, 110), start = num(m.startHour, 0, 23), dur = num(m.durationH, 1, 6);
+    if (age == null || start == null || dur == null || !ACT.includes(m.activity)) return null;
+    out.push({ id: String(m.id ?? i).slice(0, 20), name: String(m.name || `Person ${i + 1}`).slice(0, 30), age: Math.round(age), startHour: Math.round(start), durationH: Math.round(dur), activity: m.activity, homePlace: PLACES.includes(m.homePlace) ? m.homePlace : 'indoor_closed' });
+  }
+  return out;
+}
+
+app.get('/healthz', (_q, r) => r.json({ ok: true }));
+
+app.get('/api/snapshot', limit(30), async (req, res) => {
+  const lat = num(req.query.lat, -90, 90), lon = num(req.query.lon, -180, 180);
+  if (lat == null || lon == null) return res.status(400).json({ error: 'lat/lon required' });
+  try { res.json(await cachedSnapshot(lat, lon)); } catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
+});
+
+app.post('/api/plan', limit(10), async (req, res) => {
+  const { lat, lon, lang, members: raw } = req.body || {};
+  const la = num(lat, -90, 90), lo = num(lon, -180, 180), members = sanitizeMembers(raw);
+  if (la == null || lo == null || !members) return res.status(400).json({ error: 'Invalid lat/lon/members' });
+  try { res.json(await makePlan({ snapshot: await cachedSnapshot(la, lo), members, lang: LANGS.includes(lang) ? lang : 'en' })); }
+  catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
+});
+
+app.post('/api/sky', limit(6), async (req, res) => {
+  const { imageBase64, mime, lang, hazeScore, hazeLabel } = req.body || {};
+  if (typeof imageBase64 !== 'string' || imageBase64.length > 3_000_000) return res.status(400).json({ error: 'image missing or too large' });
+  try { res.json(await describeSky({ imageBase64, mime: ['image/jpeg', 'image/png', 'image/webp'].includes(mime) ? mime : 'image/jpeg', lang: LANGS.includes(lang) ? lang : 'en', hazeScore, hazeLabel: String(hazeLabel || 'unknown').slice(0, 20) })); }
+  catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
+});
+
+if (fs.existsSync(dist)) {
+  app.use(express.static(dist, { maxAge: '1h' }));
+  app.get('*', (_q, r) => r.sendFile(path.join(dist, 'index.html')));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT) || 8080;
+  app.listen(port, '0.0.0.0', () => console.log(`Saans listening on :${port}`));
+}
