@@ -139,7 +139,7 @@ export async function makePlan({ snapshot, members, lang }) {
   }
 }
 
-export async function describeSky({ imageBase64, mime = 'image/jpeg', lang, hazeScore, hazeLabel }) {
+export async function describeSky({ imageBase64, mime = "image/jpeg", lang, hazeLabel }) {
   if (!process.env.GEMINI_API_KEY) return { text: null, note: 'GEMINI_API_KEY not set' };
   const res = await generate({
     systemInstruction: { parts: [{ text: `You describe a sky/skyline photo for a family air-quality app. Reply in ${LANG_NAME[lang] || 'English'} in 2 short sentences: visibility, sky colour, visible haze or smoke layers. Do not state any numbers except the haze label provided ("${hazeLabel}"). No medical advice. Do not claim an exact air quality value.` }] },

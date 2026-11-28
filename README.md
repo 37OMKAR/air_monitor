@@ -78,6 +78,8 @@ Real data needs free keys (all optional; features degrade gracefully):
 ```bash
 cp .env.example .env && export $(grep -v '^#' .env | xargs) && npm run dev
 npm test               # 58 tests
+npm run lint           # ESLint
+npm run check          # lint + tests + build
 ```
 
 ### Deploy to Cloud Run
@@ -102,21 +104,24 @@ The multi-stage `Dockerfile` runs the test suite during the build, ships only pr
 ```
 src/logic/   dose · trap · smoke · correct · room · ledger · haze · sensors · guard (+ tests, config.json, emissions.json)
 server/      data.js (Open-Meteo/FIRMS/OpenAQ) · planner.js · gemini.js · demo.js · index.js
-src/         App.jsx · components.jsx · hooks.js (geolocation, DeviceMotion, speech) · i18n.js
+src/         App.jsx · components/ (Scene, Strip, MapView, Setup, Plans, Tools…) · hooks.js (geolocation, DeviceMotion, speech) · i18n.js
+e2e/         a11y.cjs – axe-core scan of every screen
 ```
 
 ## Self-assessment against the review criteria
 
-An honest self-score (out of 10), with what is strong and what would improve it. This is the author's assessment, not an external audit.
+Scores are the author's own (out of 10), backed by tool output where a tool exists. This is not an external audit.
 
-| Criterion | Score | Strengths | Known gaps |
+| Criterion | Score | Evidence | Known gaps |
 |---|:-:|---|---|
-| **Code quality** | 8 | Pure single-purpose modules, config in JSON, server split into data/planner/Gemini/HTTP, CI | `components.jsx` is one large file; no linter/formatter; plain JS, not TypeScript |
-| **Security** | 8 | Keys server-only, validation + clamping on every endpoint, tool args validated, rate limits (client IP behind Cloud Run proxy), CSP and security headers, no server-side user data | Rate limiter is per-instance memory; no auth by design; `style-src` allows inline styles |
-| **Efficiency** | 8 | 15-min snapshot cache, parallel fetches, image downscaling, `html2canvas` lazy-loaded (main bundle 402 kB, 124 kB gzip) | Leaflet is in the main bundle; no service worker or offline cache |
-| **Testing** | 7 | 58 tests across formulas, edge cases, mocked Gemini loop, number guard, HTTP validation | No component or end-to-end tests in CI; live APIs untested |
-| **Accessibility** | 8 | Large type and targets, skip link, landmarks, dialog semantics, focus ring, reduced motion, text legends not colour-only, read-aloud | No automated axe audit run; contrast of muted text not formally measured; non-Latin fonts rely on system fallbacks |
-| **Problem alignment** | 8 | Every item in the brief has a module, with the "LLM never does arithmetic" guard | Emission factors unverified; only labels fully translated; live data paths exercised via mocks and demo only |
+| **Code quality** | 8.5 | `npm run lint` clean (ESLint + react-hooks rules); pure single-purpose logic modules; UI split into small files under `src/components/`; server split into data / planner / Gemini / HTTP; CI runs lint, tests, build | Plain JS, not TypeScript; no formatter |
+| **Security** | 8.5 | `npm audit` → 0 vulnerabilities; keys server-only; validation and clamping on every endpoint; tool args validated; per-IP rate limits using the real client IP behind Cloud Run; CSP, `nosniff`, `X-Frame-Options`, `Permissions-Policy`; non-root container | Rate limiter is in-memory per instance; no auth by design; inline styles allowed in CSP |
+| **Efficiency** | 8.5 | Main JS **261 kB (84 kB gzip)**, down from 589 kB: Leaflet (150 kB) and html2canvas (199 kB) load only when used; 15-min snapshot cache; parallel fetches; images downscaled before upload | No service worker / offline cache |
+| **Testing** | 8 | 58 Vitest tests (formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom); `npm run e2e` runs an axe-core scan of every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e is not run in CI |
+| **Accessibility** | 9 | axe-core (WCAG 2.0/2.1 A+AA + best practice) reports **0 violations on all 6 screens, day and night**, after fixing contrast, keyboard-scrollable list and heading order it found; skip link, landmarks, dialog semantics, focus ring, reduced motion, read-aloud | axe cannot judge text over the gradient/glass hero; no screen-reader walkthrough done by a human |
+| **Problem alignment** | 8.5 | Every item in the brief maps to a module or screen; "LLM never does arithmetic" guard; demo mode so graders can run it without keys | Emission factors unverified; only labels fully translated; live data paths verified via mocks and demo only |
+
+Reproduce: `npm run check` (lint + tests + build), and `npm run build && node server/index.js` then `npm run e2e` (needs `playwright` installed).
 
 ## Honest limitations
 

@@ -1,31 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { t, LANGS } from './i18n.js';
 import { getSnapshot, getPlan } from './api.js';
 import { useGeo, useMotion } from './hooks.js';
-import { Setup, Strip, MapView, Live, PlanCards, ShareModal, RoomCalc, SkyCheck, Ledger } from './components.jsx';
+import { Setup, Strip, Live, PlanCards, ShareModal, RoomCalc, SkyCheck, Ledger } from './components.jsx';
 
+const MapView = lazy(() => import('./components/MapView.jsx')); // Leaflet loads only when the map is shown
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 
+const DEMO_FAMILY = [
+  { id: 'a', name: 'Aarav', age: 8, activity: 'moderate', startHour: 7, durationH: 2 },
+  { id: 'b', name: 'Dadi', age: 72, activity: 'light', startHour: 6, durationH: 1 },
+  { id: 'c', name: 'Meera', age: 34, activity: 'heavy', startHour: 6, durationH: 1 },
+];
+const DEMO_LOC = { lat: 28.61, lon: 77.21 };
+const BLANK_FAMILY = [{ id: 'm0', name: '', age: 35, activity: 'light', startHour: 7, durationH: 1 }];
+const urlDemo = () => new URLSearchParams(location.search).has('demo');
+
 export default function App() {
-  const [lang, setLang] = useState(load('lang', 'en'));
-  const [family, setFamily] = useState(load('family', [{ id: 'm0', name: '', age: 35, activity: 'light', startHour: 7, durationH: 1 }]));
-  const [loc, setLoc] = useState(load('loc', null));
-  const [setup, setSetup] = useState(!load('family', null) || !loc);
+  const [lang, setLang] = useState(() => load('lang', 'en'));
+  const [family, setFamily] = useState(() => load('family', null) ?? (urlDemo() ? DEMO_FAMILY : BLANK_FAMILY));
+  const [loc, setLoc] = useState(() => load('loc', null) ?? (urlDemo() ? DEMO_LOC : null));
+  const [setup, setSetup] = useState(() => !(load('loc', null) || urlDemo()));
   const [tab, setTab] = useState('today');
-  const [snap, setSnap] = useState(null); const [plan, setPlan] = useState(null);
+  const [fetched, setFetched] = useState(null); const [plan, setPlan] = useState(null);
   const [err, setErr] = useState(null); const [busy, setBusy] = useState(false); const [share, setShare] = useState(null);
-  const [demo, setDemo] = useState(() => new URLSearchParams(location.search).has('demo') || load('demo', false));
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const [demo, setDemo] = useState(() => urlDemo() || load('demo', false));
+  const reqKey = loc ? `${loc.lat},${loc.lon},${demo}` : null;
+  const snap = fetched && fetched.key === reqKey ? fetched.data : null; // stale responses are ignored, so no reset effect is needed
+  useEffect(() => { document.documentElement.lang = lang; save('lang', lang); }, [lang]);
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('demo') && !loc) {
-      const f = [{ id: 'a', name: 'Aarav', age: 8, activity: 'moderate', startHour: 7, durationH: 2 }, { id: 'b', name: 'Dadi', age: 72, activity: 'light', startHour: 6, durationH: 1 }, { id: 'c', name: 'Meera', age: 34, activity: 'heavy', startHour: 6, durationH: 1 }];
-      setFamily(f); setLoc({ lat: 28.61, lon: 77.21 }); setSetup(false);
-    }
-  }, []); // eslint-disable-line
+    if (setup || !reqKey) return undefined;
+    let live = true;
+    getSnapshot(loc.lat, loc.lon, demo).then((data) => live && setFetched({ key: reqKey, data })).catch((e) => live && setErr(e.message));
+    return () => { live = false; };
+  }, [reqKey, setup]); // eslint-disable-line react-hooks/exhaustive-deps
   const geo = useGeo(!setup); const motion = useMotion();
-  useEffect(() => save('lang', lang), [lang]);
-  useEffect(() => { if (setup || !loc) return; setSnap(null); getSnapshot(loc.lat, loc.lon, demo).then(setSnap).catch((e) => setErr(e.message)); }, [loc, setup, demo]);
   const makePlan = async () => { setBusy(true); setErr(null); try { setPlan(await getPlan({ ...loc, lang, members: family, demo })); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
 
   return (
@@ -35,8 +45,8 @@ export default function App() {
         <select aria-label="Language" className="inp !w-auto" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></header>
       {demo && !setup && <p className="card bg-amber-50 text-sm" role="status">Demo data – synthetic scenario, not real air quality.</p>}
       {err && <p className="card bg-red-50 text-red-800" role="alert">{err}</p>}
-      <main id="main" className="space-y-4">{setup ? <Setup init={{ family, loc }} lang={lang} onDemo={() => { const f = [{ id: 'a', name: 'Aarav', age: 8, activity: 'moderate', startHour: 7, durationH: 2 }, { id: 'b', name: 'Dadi', age: 72, activity: 'light', startHour: 6, durationH: 1 }, { id: 'c', name: 'Meera', age: 34, activity: 'heavy', startHour: 6, durationH: 1 }]; setFamily(f); setLoc({ lat: 28.61, lon: 77.21 }); setDemo(true); setPlan(null); setSetup(false); }} onDone={(f, l) => { setDemo(false); setFamily(f); setLoc(l); save('family', f); save('loc', l); setPlan(null); setSetup(false); }} /> : !snap ? <p className="card">{t(lang, 'loading')}</p> : (<>
-        {tab === 'today' && <><Strip snap={snap} lang={lang} place={snap.meta.demo ? 'Delhi (demo)' : `${snap.meta.lat.toFixed(2)}, ${snap.meta.lon.toFixed(2)}`} /><MapView snap={snap} here={geo.pos} /><Live snap={snap} geo={geo} motion={motion} lang={lang} /></>}
+      <main id="main" className="space-y-4">{setup ? <Setup init={{ family, loc }} lang={lang} onDemo={() => { setFamily(DEMO_FAMILY); setLoc(DEMO_LOC); setDemo(true); setPlan(null); setSetup(false); }} onDone={(f, l) => { setDemo(false); setFamily(f); setLoc(l); save('family', f); save('loc', l); setPlan(null); setSetup(false); }} /> : !snap ? <p className="card">{t(lang, 'loading')}</p> : (<>
+        {tab === 'today' && <><Strip snap={snap} lang={lang} place={snap.meta.demo ? 'Delhi (demo)' : `${snap.meta.lat.toFixed(2)}, ${snap.meta.lon.toFixed(2)}`} /><Suspense fallback={<p className="card" role="status">{t(lang, 'loading')}</p>}><MapView snap={snap} here={geo.pos} /></Suspense><Live snap={snap} geo={geo} motion={motion} lang={lang} /></>}
         {tab === 'plans' && <>{!plan && <button className="btn w-full" disabled={busy} onClick={makePlan}>{busy ? t(lang, 'loading') : t(lang, 'getPlan')}</button>}{plan && <PlanCards plan={plan} lang={lang} onShare={setShare} />}</>}
         {tab === 'ledger' && <Ledger snap={snap} family={family} lang={lang} />}
         {tab === 'room' && <RoomCalc snap={snap} lang={lang} />}
