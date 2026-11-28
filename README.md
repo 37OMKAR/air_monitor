@@ -8,7 +8,7 @@
 
 ![tests](https://img.shields.io/badge/tests-51%20passing-1F7A63?style=for-the-badge) ![React](https://img.shields.io/badge/React%20·%20Vite%20·%20Tailwind-14231F?style=for-the-badge) ![Gemini](https://img.shields.io/badge/Gemini-function%20calling-D97757?style=for-the-badge) ![Cloud Run](https://img.shields.io/badge/Cloud%20Run-ready-C77700?style=for-the-badge) ![Languages](https://img.shields.io/badge/en%20·%20हिन्दी%20·%20मराठी%20·%20ਪੰਜਾਬੀ-4A5A55?style=for-the-badge)
 
-<img src="docs/screens/1-today.png" width="250" alt="Today: current air, hourly strip"> &nbsp; <img src="docs/screens/3-plans.png" width="250" alt="Per-person plan cards"> &nbsp; <img src="docs/screens/4-share.png" width="250" alt="WhatsApp share card">
+<img src="docs/screens/1-today.png" width="250" alt="Today: sky hero that changes with air quality and time of day"> &nbsp; <img src="docs/screens/1b-sheet.png" width="250" alt="Hourly bottom sheet with best window"> &nbsp; <img src="docs/screens/3-plans.png" width="250" alt="Per-person plan cards">
 
 </div>
 
@@ -22,6 +22,7 @@ A city AQI number hides what matters to a family: **a grandmother's 6 a.m. walk,
 
 | | |
 |---|---|
+| **Living sky** | The hero sky and landscape change with time of day *and* air: clear blue, peach haze, dusty amber for smog, indigo night. A thin oversized PM2.5 number sits on top. |
 | **Today's strip** | 24 h of PM2.5 coloured by *ventilation*: red = smog trapped (VI < 6000 and wind < 10 km/h). Best 2-hour window outlined. |
 | **Upwind smoke** | NASA FIRMS fires within ±30° of the 850 hPa upwind bearing and ≤ 400 km, with ETA = distance ÷ wind. Always labelled **"at least"**. |
 | **Per-person plans** | Dose = Σ C(h) × F_place × BR(activity, age) × hours. Shows µg saved and cigarette equivalent (22 µg/m³ × 16 m³). |

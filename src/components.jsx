@@ -10,38 +10,95 @@ import { postSky } from './api.js';
 import { compareChoices, choiceIds } from './logic/ledger.js';
 import { doseOf } from './logic/dose.js';
 
-const COL = { red: '#B3261E', amber: '#C77700', green: '#1F7A63', unknown: '#94a3b8' };
+const COL = { red: '#E5484D', amber: '#F5A524', green: '#13A58A', unknown: '#94a3b8' };
 const pad = (h) => String(h % 24).padStart(2, '0') + ':00';
 
-export function Strip({ snap, lang }) {
+const hr12 = (h) => `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
+
+const SKY = {
+  day_clean: ['#3F83F2', '#8CCBF7', '#FFD9C0'], day_mixed: ['#5C7FC4', '#B9B8DA', '#F8C9A4'], day_smog: ['#6A7391', '#B7A6A0', '#E9B07A'],
+  night_clean: ['#232A7A', '#5B4FD1', '#9B86F5'], night_smog: ['#2B2D4F', '#5A4B70', '#9A6F6B'],
+};
+const HILLS = {
+  day: ['#F3B6A0', '#C98FB5', '#8E86C9', '#5E9C93'], night: ['#6A5BC0', '#4A3FA0', '#352E80', '#242060'], smog: ['#E2B08A', '#BF9A94', '#8F8398', '#667578'],
+};
+
+export function Scene({ night, heavy }) {
+  const h = HILLS[heavy ? 'smog' : night ? 'night' : 'day'];
+  return (
+    <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 w-full h-[58%]" aria-hidden="true">
+      {night ? <g fill="#fff">{[[40, 30], [110, 70], [200, 20], [300, 60], [350, 25], [160, 45], [260, 90], [70, 100]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i % 3 ? 1.2 : 1.8} opacity=".8" />)}<circle cx="215" cy="110" r="22" fill="#F5F3FF" /><circle cx="215" cy="110" r="34" fill="#fff" opacity=".12" /></g>
+        : <g><circle cx="250" cy="120" r="26" fill={heavy ? '#F0A66B' : '#FFB48A'} opacity=".95" /><circle cx="250" cy="120" r="44" fill="#fff" opacity=".18" /><path d="M120 60q6-8 12 0M138 48q5-7 10 0" stroke="#3B3F73" strokeWidth="1.6" fill="none" opacity=".6" /></g>}
+      <path d="M0 140 Q70 100 150 130 T300 118 T390 130 V230 H0Z" fill={h[0]} />
+      <path d="M0 160 Q90 120 190 150 T390 140 V230 H0Z" fill={h[1]} />
+      <path d="M0 185 Q110 150 220 175 T390 168 V230 H0Z" fill={h[2]} />
+      <path d="M0 205 Q120 180 240 200 T390 195 V230 H0Z" fill={h[3]} />
+      <path d="M170 230 Q200 205 160 195 T215 182" stroke="#fff" strokeWidth="3" fill="none" opacity=".75" strokeLinecap="round" />
+      <g fill={night ? '#F8E7B0' : '#fff'} opacity=".9"><rect x="96" y="190" width="9" height="7" /><rect x="298" y="180" width="8" height="6" /><rect x="238" y="198" width="7" height="6" /></g>
+    </svg>
+  );
+}
+
+function Icon({ level }) {
+  if (level === 'red') return <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 17a5 5 0 0 1 1-9.9 6 6 0 0 1 11.5 1.6A4.2 4.2 0 0 1 21 17Z" fill="#B7BED6" /><path d="M7 21h16M10 25h12" stroke="#E5484D" strokeWidth="2.2" strokeLinecap="round" /></svg>;
+  if (level === 'amber') return <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="11" cy="11" r="5.5" fill="#FFC53D" /><path d="M10 24a5 5 0 0 1 .5-9.9A6 6 0 0 1 22 16a4 4 0 0 1-1 8Z" fill="#CBD3EA" /></svg>;
+  return <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#FFC53D" /><g stroke="#FFC53D" strokeWidth="2" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="15" y1="4" x2="15" y2="6.5" transform={`rotate(${a} 15 15)`} />)}</g></svg>;
+}
+
+export function Strip({ snap, lang, place }) {
   const hrs = snap.hours.slice(snap.nowIndex, snap.nowIndex + 24);
   const max = Math.max(50, ...hrs.map((h) => h.pm25c ?? 0));
   const b = snap.best;
   const cur = snap.hours[snap.nowIndex];
+  const hod = Number(cur.time.slice(11, 13));
+  const night = hod < 6 || hod >= 19;
+  const pm = cur.pm25c ?? 0;
+  const heavy = pm >= 120 || cur.trapped;
+  const grad = night ? SKY[heavy ? 'night_smog' : 'night_clean'] : SKY[heavy ? 'day_smog' : pm >= 60 ? 'day_mixed' : 'day_clean'];
   const cigH = cur.pm25c == null ? null : doseOf([{ conc: cur.pm25c, place: 'outdoor', activity: 'light', hours: 1 }], 30).cigarettes;
   return (
     <>
-    <section className="rounded-[28px] bg-ink text-paper p-5 space-y-2" aria-label="Air right now">
-      <p className="text-xs tracking-widest uppercase text-[#E9C9B8]">{cur.trapped ? t(lang, 'trapped') : t(lang, 'now')}</p>
-      <p className="flex items-baseline gap-2"><span className="font-display font-bold text-7xl leading-none">{Math.round(cur.pm25c ?? 0)}</span><span className="text-[#CFE0DA]">µg/m³ PM2.5</span></p>
-      {cigH != null && <p className="text-lg leading-snug">{t(lang, 'hourEq')} <b className="text-[#F2B497]">{cigH.toFixed(1)} {t(lang, 'cig')}</b></p>}
-      {b && <p className="rounded-2xl bg-[#2A3F39] p-3 font-semibold">{t(lang, 'best')}: {pad(b.startHour)}–{pad(b.endHour)}</p>}
+    <section aria-label="Air right now" className="relative overflow-hidden rounded-[36px] text-white min-h-[26rem] shadow-[0_20px_50px_rgba(63,81,181,0.25)]" style={{ background: `linear-gradient(180deg, ${grad[0]} 0%, ${grad[1]} 55%, ${grad[2]} 100%)` }}>
+      <Scene night={night} heavy={heavy} />
+      <div className="relative p-5 flex justify-between">
+        <div>
+          <p className="flex items-center gap-1 text-sm font-medium opacity-95"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.500a2.5 2.5 0 0 1 0 5Z" /></svg>{place}</p>
+          <p className="mt-2 font-display font-extralight leading-[0.9] text-[8.5rem] drop-shadow-[0_2px_12px_rgba(0,0,0,0.12)]">{Math.round(pm)}</p>
+          <p className="text-sm opacity-90 -mt-1">µg/m³ PM2.5</p>
+          {cigH != null && <p className="mt-3 max-w-[11rem] text-base leading-snug">{t(lang, 'hourEq')} <b>{cigH.toFixed(1)} {t(lang, 'cig')}</b></p>}
+        </div>
+        <p className="[writing-mode:vertical-rl] rotate-180 self-start mt-14 text-base font-light tracking-wide opacity-95">{cur.trapped ? t(lang, 'trapped') : t(lang, 'now')}</p>
+      </div>
+    </section>
+    <section aria-label={t(lang, 'next24')} className="relative !-mt-14 mx-1 rounded-[32px] bg-white px-4 pt-3 pb-5 shadow-[0_-8px_40px_rgba(63,81,181,0.12)]">
+      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" aria-hidden="true" />
+      <h2 className="text-center font-display font-semibold">{t(lang, 'next24')}</h2>
+      {b && <p className="mt-1 text-center text-sm text-mute">{t(lang, 'best')}: <b className="text-leaf">{hr12(b.startHour)} – {hr12(b.endHour % 24)}</b></p>}
+      <ul className="mt-4 flex gap-1 overflow-x-auto snap-x pb-2 -mx-1 px-1" role="list">
+        {hrs.map((h, i) => {
+          const best = b && snap.nowIndex + i >= b.startIndex && snap.nowIndex + i < b.startIndex + 2;
+          return (
+            <li key={h.time} className={`snap-start shrink-0 w-16 rounded-2xl py-2 flex flex-col items-center gap-1 ${best ? 'bg-[#E6F7F2] ring-2 ring-leaf' : ''}`}>
+              <Icon level={h.level} />
+              <span className="text-[11px] text-mute">{hr12(Number(h.time.slice(11, 13)))}</span>
+              <span className="font-display text-xl font-medium" style={{ color: COL[h.level] }}>{Math.round(h.pm25c ?? 0)}</span>
+              <span className="sr-only">{h.trapped ? t(lang, 'trapped') : ''}{best ? ` ${t(lang, 'best')}` : ''}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
     <div className="card">
-      <h2 className="text-xl font-bold">{t(lang, 'next24')}</h2>
-      <div className="flex items-end gap-[2px] h-32 mt-3" role="img" aria-label="Hourly PM2.5, colour shows smog trapping">
+      <div className="flex items-end gap-[2px] h-24" role="img" aria-label="Hourly PM2.5, colour shows smog trapping">
         {hrs.map((h, i) => {
           const inBest = b && snap.nowIndex + i >= b.startIndex && snap.nowIndex + i < b.startIndex + 2;
-          return <div key={h.time} className="flex-1 rounded-t" title={`${pad(Number(h.time.slice(11, 13)))} PM2.5 ${Math.round(h.pm25c ?? 0)}`}
-            style={{ height: `${Math.max(6, ((h.pm25c ?? 0) / max) * 100)}%`, background: COL[h.level], outline: inBest ? '3px solid #0f172a' : 'none' }} />;
+          return <div key={h.time} className="flex-1 rounded-t-md" style={{ height: `${Math.max(6, ((h.pm25c ?? 0) / max) * 100)}%`, background: COL[h.level], outline: inBest ? '3px solid #1B2559' : 'none' }} />;
         })}
       </div>
-      <div className="flex justify-between text-xs text-mute mt-1">{[0, 6, 12, 18, 23].map((i) => <span key={i}>{pad(Number(hrs[i]?.time.slice(11, 13)))}</span>)}</div>
       <div className="flex flex-wrap gap-3 text-sm mt-2"><span style={{ color: COL.red }}>■ {t(lang, 'trapped')}</span><span style={{ color: COL.amber }}>■ Mixed</span><span style={{ color: COL.green }}>■ Ventilated</span></div>
-
-      <p className="text-xs text-mute mt-1">{snap.correction.ok ? `PM2.5 corrected ×${snap.correction.r.toFixed(2)} using ${snap.correction.station?.name} (${snap.correction.n} h)` : 'Model values (no station correction)'} · fires: {snap.meta.sources.firms}</p>
+      <p className="text-xs text-mute mt-2">{snap.correction.ok ? `PM2.5 corrected ×${snap.correction.r.toFixed(2)} using ${snap.correction.station?.name} (${snap.correction.n} h)` : 'Model values (no station correction)'} · fires: {snap.meta.sources.firms}</p>
     </div>
-    <div className="rounded-3xl bg-[#FFF1E8] border border-[#F0C9B2] p-4 flex gap-3 items-start" role="status">
+    <div className="rounded-3xl bg-[#FFF3EA] border border-[#FFD9C0] p-4 flex gap-3 items-start" role="status">
       <span className="mt-2 h-3 w-3 rounded-full bg-clay shrink-0" aria-hidden="true" />
       <div><p className="font-bold">{snap.smoke.label}</p>{snap.smoke.etaHours != null && <p className="text-sm text-mute">{t(lang, 'eta')} {Math.round(snap.smoke.etaHours)} h</p>}</div>
     </div>
@@ -62,7 +119,7 @@ export function MapView({ snap, here }) {
       L.polygon(pts, { color: '#f97316', weight: 1, fillOpacity: 0.12 }).addTo(map);
     }
     snap.fires.forEach((f) => L.circleMarker([f.lat, f.lon], { radius: 3, color: '#dc2626', weight: 1, fillOpacity: 0.8 }).addTo(map));
-    L.circleMarker(here ? [here.lat, here.lon] : [lat, lon], { radius: 8, color: '#fff', fillColor: '#0d9488', fillOpacity: 1, weight: 3 }).addTo(map);
+    L.circleMarker(here ? [here.lat, here.lon] : [lat, lon], { radius: 8, color: '#fff', fillColor: '#4F8DF5', fillOpacity: 1, weight: 3 }).addTo(map);
     return () => map.remove();
   }, [snap, here]);
   return <div className="card p-2"><div ref={el} className="h-72 rounded-2xl" /><p className="text-xs text-mute mt-1 px-2">NASA GIBS true colour (yesterday) · red dots = VIIRS fires (24 h) · orange wedge = upwind ±30°, 400 km</p></div>;

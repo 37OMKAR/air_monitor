@@ -2,8 +2,8 @@
 html { font-size: 18px; }
 .btn { @apply min-h-[3.25rem] px-5 rounded-2xl font-bold bg-ink text-paper active:opacity-90 disabled:opacity-40; }
 .btn-ghost { @apply min-h-[3.25rem] px-5 rounded-2xl font-semibold border-2 border-ink text-ink bg-transparent; }
-.card { @apply bg-white rounded-3xl border border-line p-4; }
+.card { @apply bg-white/90 rounded-3xl border border-white shadow-[0_8px_30px_rgba(63,81,181,0.10)] p-4; }
 .inp { @apply w-full min-h-[3rem] rounded-xl border-2 border-line px-3 bg-white; }
-h1, h2, h3, .font-display { font-family: 'Fraunces', Georgia, serif; }
-:focus-visible { outline: 3px solid #14231F; outline-offset: 2px; }
+h1, h2, h3, .font-display { font-family: 'Outfit', system-ui, sans-serif; }
+:focus-visible { outline: 3px solid #1B2559; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
