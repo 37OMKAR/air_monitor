@@ -42,7 +42,7 @@ export default function App() {
     <div className="max-w-md mx-auto p-4 pb-28 space-y-4">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute bg-white p-2">Skip to content</a>
       <header className="flex items-center justify-between"><h1 className="text-3xl font-semibold text-ink leading-tight font-display tracking-tight">Saans<span className="block text-sm font-medium">Family Breath Budget</span></h1>
-        <select aria-label="Language" className="inp !w-auto" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></header>
+        <select aria-label="Language" className="pill" value={lang} onChange={(e) => setLang(e.target.value)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></header>
       {demo && !setup && <p className="card bg-amber-50 text-sm" role="status">Demo data – synthetic scenario, not real air quality.</p>}
       {err && <p className="card bg-red-50 text-red-800" role="alert">{err}</p>}
       <main id="main" className="space-y-4">{setup ? <Setup init={{ family, loc }} lang={lang} onDemo={() => { setFamily(DEMO_FAMILY); setLoc(DEMO_LOC); setDemo(true); setPlan(null); setSetup(false); }} onDone={(f, l) => { setDemo(false); setFamily(f); setLoc(l); save('family', f); save('loc', l); setPlan(null); setSetup(false); }} /> : !snap ? <p className="card">{t(lang, 'loading')}</p> : (<>

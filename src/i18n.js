@@ -33,6 +33,9 @@ const D = {
   humidity: { en: 'Humidity', hi: 'नमी', mr: 'आर्द्रता', pa: 'ਨਮੀ' },
   wind: { en: 'Wind', hi: 'हवा', mr: 'वारा', pa: 'ਹਵਾ' },
   vent: { en: 'Ventilation', hi: 'वायु-संचार', mr: 'वायुवीजन', pa: 'ਹਵਾਦਾਰੀ' },
+  plansSub: { en: 'Best time to step out, for each person.', hi: 'हर सदस्य के लिए बाहर निकलने का सबसे अच्छा समय।', mr: 'प्रत्येकासाठी बाहेर पडण्याची उत्तम वेळ.', pa: 'ਹਰ ਮੈਂਬਰ ਲਈ ਬਾਹਰ ਜਾਣ ਦਾ ਵਧੀਆ ਸਮਾਂ।' },
+  roomSub: { en: 'See what closed windows and a purifier buy you.', hi: 'देखें बंद खिड़कियाँ और प्यूरिफायर कितना फ़र्क लाते हैं।', mr: 'बंद खिडक्या आणि प्युरिफायरचा फरक पाहा.', pa: 'ਬੰਦ ਖਿੜਕੀਆਂ ਅਤੇ ਪਿਊਰੀਫਾਇਰ ਦਾ ਫ਼ਰਕ ਵੇਖੋ।' },
+  skySub: { en: 'Photograph the distant skyline to score the haze.', hi: 'धुंध जाँचने के लिए दूर की स्काईलाइन की फ़ोटो लें।', mr: 'धुके तपासण्यासाठी दूरच्या क्षितिजाचा फोटो घ्या.', pa: 'ਧੁੰਦ ਜਾਂਚਣ ਲਈ ਦੂਰ ਦੀ ਸਕਾਈਲਾਈਨ ਦੀ ਫੋਟੋ ਲਓ।' },
   loading: { en: 'Loading…', hi: 'लोड हो रहा है…', mr: 'लोड होत आहे…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
 };
 export const t = (lang, k) => D[k]?.[lang] ?? D[k]?.en ?? k;
