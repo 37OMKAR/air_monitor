@@ -38,3 +38,18 @@ describe('FIRMS freshness and MODIS', () => {
     expect(newestFire([])).toBeNull();
   });
 });
+
+describe('last-24-hours window', () => {
+  it('keeps detections from the last 24 h and drops older ones (UTC)', async () => {
+    const { withinHours } = await import('./data.js');
+    const now = Date.parse('2026-11-29T01:00:00Z');
+    const fires = [
+      { date: '2026-11-28', time: '1221' }, // 12.7 h ago: keep
+      { date: '2026-11-28', time: '0100' }, // 24 h ago: keep (boundary)
+      { date: '2026-11-28', time: '0059' }, // 24 h + 1 min ago: drop
+      { date: '2026-11-27', time: '2200' }, // drop
+      { date: '2026-11-29', time: '0030' }, // 30 min ago: keep
+    ];
+    expect(withinHours(fires, 24, now).length).toBe(3);
+  });
+});
