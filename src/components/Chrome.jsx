@@ -1,4 +1,3 @@
-import React from 'react';
 import { t, LANGS } from '../i18n.js';
 
 export const TABS = ['today', 'plans', 'room', 'ledger', 'sky'];

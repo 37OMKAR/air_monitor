@@ -33,43 +33,64 @@ export function destination(lat, lon, bearing, km) {
   return [deg(p2), ((deg(l2) + 540) % 360) - 180];
 }
 
+export const SMOKE_MAX_KM = 400; // how far upwind a fire can be and still count
+export const SMOKE_HALF_ANGLE_DEG = 30; // half-width of the upwind sector
+const MIN_DISTANCE_KM = 0.5; // ignore detections at the user's own location
+const MIN_WIND_FOR_ETA_KMH = 1; // below this an arrival time is meaningless
+
+const UNAVAILABLE = Object.freeze({
+  available: false,
+  count: 0,
+  atLeast: true,
+  label: 'Upwind wind data unavailable',
+  fires: [],
+});
+
+const smokeLabel = (count, maxKm) => {
+  if (count === 0) return 'No detected fires upwind (satellite may miss some)';
+  return `At least ${count} ${count === 1 ? 'fire' : 'fires'} upwind within ${maxKm} km`;
+};
+
+/** The fire as seen from the user (distance, bearing, ETA), or null when it is outside the upwind sector. */
+function upwindHit(fire, { lat, lon, upwindDeg, wind850Kmh, maxKm, halfAngle }) {
+  const distKm = haversineKm(lat, lon, fire.lat, fire.lon);
+  if (distKm > maxKm || distKm < MIN_DISTANCE_KM) return null;
+  const bearing = bearingDeg(lat, lon, fire.lat, fire.lon);
+  if (angleDiff(bearing, upwindDeg) > halfAngle) return null;
+  const etaHours = wind850Kmh >= MIN_WIND_FOR_ETA_KMH ? distKm / wind850Kmh : null;
+  return { ...fire, distKm, bearing, etaHours };
+}
+
 /**
  * Fires within ±halfAngle° of the upwind bearing (850 hPa wind FROM-direction) and ≤ maxKm.
  * ETA = distance / 850 hPa wind speed. Counts are a lower bound ("at least"):
  * satellite passes miss fires under cloud and between overpasses.
  */
-export function smokeRisk({ lat, lon, fires, upwindDeg, wind850Kmh, maxKm = 400, halfAngle = 30 }) {
-  if (upwindDeg == null || wind850Kmh == null)
-    return {
-      available: false,
-      count: 0,
-      atLeast: true,
-      label: 'Upwind wind data unavailable',
-      fires: [],
-    };
-  const hits = [];
-  for (const f of fires) {
-    const distKm = haversineKm(lat, lon, f.lat, f.lon);
-    if (distKm > maxKm || distKm < 0.5) continue;
-    const bearing = bearingDeg(lat, lon, f.lat, f.lon);
-    if (angleDiff(bearing, upwindDeg) > halfAngle) continue;
-    hits.push({ ...f, distKm, bearing, etaHours: wind850Kmh >= 1 ? distKm / wind850Kmh : null });
-  }
-  hits.sort((a, b) => a.distKm - b.distKm);
+export function smokeRisk({
+  lat,
+  lon,
+  fires,
+  upwindDeg,
+  wind850Kmh,
+  maxKm = SMOKE_MAX_KM,
+  halfAngle = SMOKE_HALF_ANGLE_DEG,
+}) {
+  if (upwindDeg == null || wind850Kmh == null) return UNAVAILABLE;
+  const sector = { lat, lon, upwindDeg, wind850Kmh, maxKm, halfAngle };
+  const hits = fires
+    .map((fire) => upwindHit(fire, sector))
+    .filter(Boolean)
+    .sort((a, b) => a.distKm - b.distKm);
   const nearest = hits[0] ?? null;
-  const count = hits.length;
   return {
     available: true,
-    count,
+    count: hits.length,
     atLeast: true,
     upwindDeg,
     wind850Kmh,
     nearest,
     etaHours: nearest?.etaHours ?? null,
-    label:
-      count === 0
-        ? 'No detected fires upwind (satellite may miss some)'
-        : `At least ${count} fire${count === 1 ? '' : 's'} upwind within ${maxKm} km`,
+    label: smokeLabel(hits.length, maxKm),
     fires: hits,
   };
 }

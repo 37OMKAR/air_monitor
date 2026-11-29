@@ -3,9 +3,11 @@
 const { chromium } = require('playwright');
 const axe = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = process.env.BASE || 'http://localhost:8099';
+// Optional: use an already-installed Chromium instead of the one Playwright downloads (CHROMIUM_PATH=/path/to/chrome).
+const executablePath = process.env.CHROMIUM_PATH || undefined;
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath });
   let bad = 0;
   const scan = async (p, label) => {
     await p.evaluate(axe);

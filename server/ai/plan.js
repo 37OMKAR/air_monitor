@@ -79,71 +79,94 @@ export async function runGemini({ snapshot, members, plans, lang }) {
   throw new Error('Gemini did not finish within step limit');
 }
 
-const RISK = new Set(['low', 'moderate', 'high']);
-/** Enforce the "no un-tooled numbers" rule on model output; attach deterministic numbers. */
-export function assemble({ parsed, toolResults, members, plans, snapshot, source }) {
-  const allowed = allowedFromTools([
+const RISK_LEVELS = new Set(['low', 'moderate', 'high']);
+const HIGH_PM25 = 120;
+const MODERATE_PM25 = 60;
+const MAX_TIPS = 3;
+
+/** Every number the model may repeat: tool results, the deterministic plans and the family's own inputs. */
+const allowedNumbers = ({ toolResults, plans, members }) =>
+  allowedFromTools([
     toolResults,
     plans,
     members.map((m) => ({ age: m.age, d: m.durationH, s: m.startHour })),
   ]);
+
+/** The model's own risk label when valid, otherwise a level derived from the usual window's PM2.5. */
+function riskFor(modelRisk, plan) {
+  if (RISK_LEVELS.has(modelRisk)) return modelRisk;
+  const pm25 = plan.baseline?.meanPm25;
+  if (pm25 > HIGH_PM25) return 'high';
+  return pm25 > MODERATE_PM25 ? 'moderate' : 'low';
+}
+
+/** Keeps complete tips whose numbers all came from tools; reports how many were dropped. */
+function vetTips(tips = [], allowed) {
   let removed = 0;
-  const cards = members.map((m) => {
-    const c = parsed?.cards?.find((x) => x.member_id === m.id) || {};
-    const tips = (c.tips || [])
-      .filter((t) => {
-        const bad = unverifiedNumbers(`${t.text} ${t.physics}`, allowed);
-        if (bad.length) removed++;
-        return t.text && t.physics && !bad.length;
-      })
-      .slice(0, 3);
-    const headlineBad = c.headline ? unverifiedNumbers(c.headline, allowed).length > 0 : true;
-    const p = plans[m.id];
-    const fallback = !tips.length;
-    return {
-      member_id: m.id,
-      name: m.name,
-      age: m.age,
-      headline: headlineBad ? null : c.headline,
-      risk: RISK.has(c.risk)
-        ? c.risk
-        : p.baseline?.meanPm25 > 120
-          ? 'high'
-          : p.baseline?.meanPm25 > 60
-            ? 'moderate'
-            : 'low',
-      tips: fallback ? ruleTips(p, snapshot) : tips,
-      tipsSource: fallback ? 'rules' : source,
-      numbers: {
-        baseline: p.baseline && {
-          startHour: p.baseline.startHour,
-          endHour: p.baseline.endHour,
-          doseUg: p.baseline.doseUg,
-          cigarettes: p.baseline.cigarettes,
-          meanPm25: p.baseline.meanPm25,
-        },
-        recommended: p.recommended && {
-          startHour: p.recommended.startHour,
-          endHour: p.recommended.endHour,
-          doseUg: p.recommended.doseUg,
-          cigarettes: p.recommended.cigarettes,
-          meanPm25: p.recommended.meanPm25,
-        },
-        doseSavedUg: p.doseSavedUg,
-        cigarettesSaved: p.cigarettesSaved,
-        changed: p.changed,
-        indoorSavedUg: p.indoorSaved?.doseSavedUg ?? null,
-        indoorCigarettesSaved: p.indoorSaved?.cigarettesSaved ?? null,
-      },
-    };
+  const kept = tips.filter((tip) => {
+    const invented = unverifiedNumbers(`${tip.text} ${tip.physics}`, allowed).length > 0;
+    if (invented) removed += 1;
+    return tip.text && tip.physics && !invented;
   });
+  return { tips: kept.slice(0, MAX_TIPS), removed };
+}
+
+const windowSummary = (w) =>
+  w && {
+    startHour: w.startHour,
+    endHour: w.endHour,
+    doseUg: w.doseUg,
+    cigarettes: w.cigarettes,
+    meanPm25: w.meanPm25,
+  };
+
+/** Dose and cigarette figures always come from the planner, never from model text. */
+const planNumbers = (plan) => ({
+  baseline: windowSummary(plan.baseline),
+  recommended: windowSummary(plan.recommended),
+  doseSavedUg: plan.doseSavedUg,
+  cigarettesSaved: plan.cigarettesSaved,
+  changed: plan.changed,
+  indoorSavedUg: plan.indoorSaved?.doseSavedUg ?? null,
+  indoorCigarettesSaved: plan.indoorSaved?.cigarettesSaved ?? null,
+});
+
+function buildCard({ member, modelCard = {}, plan, allowed, snapshot, source }) {
+  const { tips, removed } = vetTips(modelCard.tips, allowed);
+  const headlineOk =
+    Boolean(modelCard.headline) && unverifiedNumbers(modelCard.headline, allowed).length === 0;
+  const useRules = tips.length === 0;
+  const card = {
+    member_id: member.id,
+    name: member.name,
+    age: member.age,
+    headline: headlineOk ? modelCard.headline : null,
+    risk: riskFor(modelCard.risk, plan),
+    tips: useRules ? ruleTips(plan, snapshot) : tips,
+    tipsSource: useRules ? 'rules' : source,
+    numbers: planNumbers(plan),
+  };
+  return { card, removed };
+}
+
+/** Enforces the "no un-tooled numbers" rule on model output and attaches the deterministic numbers. */
+export function assemble({ parsed, toolResults, members, plans, snapshot, source }) {
+  const allowed = allowedNumbers({ toolResults, plans, members });
+  const built = members.map((member) =>
+    buildCard({
+      member,
+      modelCard: parsed?.cards?.find((c) => c.member_id === member.id),
+      plan: plans[member.id],
+      allowed,
+      snapshot,
+      source,
+    }),
+  );
+  const summaryOk = parsed?.summary && unverifiedNumbers(parsed.summary, allowed).length === 0;
   return {
-    summary:
-      parsed?.summary && unverifiedNumbers(parsed.summary, allowed).length === 0
-        ? parsed.summary
-        : null,
-    cards,
-    guard: { removedTips: removed },
+    summary: summaryOk ? parsed.summary : null,
+    cards: built.map((b) => b.card),
+    guard: { removedTips: built.reduce((sum, b) => sum + b.removed, 0) },
     source,
   };
 }
@@ -167,16 +190,15 @@ export async function makePlan({ snapshot, members, lang }) {
   }
 }
 
+const skyInstruction = (lang, hazeLabel) =>
+  `You describe a sky/skyline photo for a family air-quality app. Reply in ${LANG_NAME[lang] || 'English'} in 2 short sentences: visibility, sky colour, visible haze or smoke layers. Do not state any numbers except the haze label provided ("${hazeLabel}"). No medical advice. Do not claim an exact air quality value.`;
+
+const stripNumbers = (text) => text.replace(/\d+(?:[.,]\d+)?/g, '').replace(/\s{2,}/g, ' ');
+
 export async function describeSky({ imageBase64, mime = 'image/jpeg', lang, hazeLabel }) {
   if (!process.env.GEMINI_API_KEY) return { text: null, note: 'GEMINI_API_KEY not set' };
   const res = await generate({
-    systemInstruction: {
-      parts: [
-        {
-          text: `You describe a sky/skyline photo for a family air-quality app. Reply in ${LANG_NAME[lang] || 'English'} in 2 short sentences: visibility, sky colour, visible haze or smoke layers. Do not state any numbers except the haze label provided ("${hazeLabel}"). No medical advice. Do not claim an exact air quality value.`,
-        },
-      ],
-    },
+    systemInstruction: { parts: [{ text: skyInstruction(lang, hazeLabel) }] },
     contents: [
       {
         role: 'user',
@@ -188,13 +210,10 @@ export async function describeSky({ imageBase64, mime = 'image/jpeg', lang, haze
     ],
     generationConfig: { temperature: 0.2, maxOutputTokens: 200 },
   });
-  const text = (res.candidates?.[0]?.content?.parts || [])
+  const parts = res.candidates?.[0]?.content?.parts || [];
+  const text = parts
     .map((p) => p.text || '')
     .join('')
     .trim();
-  return {
-    text: unverifiedNumbers(text, new Set()).length
-      ? text.replace(/\d+(?:[.,]\d+)?/g, '').replace(/\s{2,}/g, ' ')
-      : text,
-  };
+  return { text: stripNumbers(text) };
 }

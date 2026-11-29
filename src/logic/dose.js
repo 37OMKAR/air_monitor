@@ -21,7 +21,7 @@ export function breathingRate(activity, age, cfg = config) {
   return row[activity];
 }
 
-export function placeFactor(place, cfg = config) {
+function placeFactor(place, cfg = config) {
   if (!(place in cfg.placeFactor)) throw new Error(`Unknown place: ${place}`);
   return cfg.placeFactor[place];
 }

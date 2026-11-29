@@ -8,7 +8,8 @@
 
 <br>
 
-![Tests](https://img.shields.io/badge/tests-75%20passing-0B7A66?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-324%20passing-0B7A66?style=for-the-badge)
+![Coverage](https://img.shields.io/badge/coverage-98%25-0B7A66?style=for-the-badge)
 ![Accessibility](https://img.shields.io/badge/axe--core-0%20violations-0B7A66?style=for-the-badge)
 ![Vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-0B7A66?style=for-the-badge)
 ![Bundle](https://img.shields.io/badge/main%20JS-84%20kB%20gzip-4F8DF5?style=for-the-badge)
@@ -24,7 +25,7 @@
 <img src="docs/screens/02-night.jpg" width="230" alt="Smog night: indigo sky, moon, 256 µg/m³"> &nbsp;
 <img src="docs/screens/04-plans.jpg" width="230" alt="Per-person plan cards">
 
-<a href="docs/saans-intro.mp4"><b>▶ Watch the 70-second intro video</b></a>
+<a href="https://youtu.be/2pZq75mO820"><b>▶ Watch the 70-second intro video</b></a>
 
 <sub>Screens captured from the built-in **demo mode** (a synthetic scenario), so they do not show real air quality.</sub>
 
@@ -148,13 +149,14 @@ npm run dev                                # Vite on :5173, API on :8080
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server plus the API (proxied) |
-| `npm run build` | Production build into `dist/` |
+| `npm run build` | Production build into `dist/` (also runs automatically after `npm install`) |
 | `npm start` | Serve `dist/` and the API on `$PORT` (default 8080) |
-| `npm test` | 75 Vitest tests |
+| `npm test` | 324 Vitest tests (logic, server, components, hooks, the whole app) |
+| `npm run test:coverage` | The same, with a coverage report and enforced floors (95% statements and lines, 95% functions, 85% branches) |
 | `npm run lint` | ESLint (including React hooks rules) |
 | `npm run format` / `format:check` | Prettier |
 | `npm run check` | Lint, tests and build in one go |
-| `npm run e2e` | Browser smoke test plus axe-core scan of every screen (needs `playwright`; start the server first) |
+| `npm run e2e` | Browser smoke test plus axe-core scan of every screen. Start the server first (`PORT=8099 npm start`); set `CHROMIUM_PATH` to use an installed Chromium. |
 
 ## Configuration
 
@@ -184,24 +186,29 @@ All endpoints validate input, are rate-limited per client IP, and return JSON er
 ## Project structure
 
 ```
-src/logic/        dose · trap · smoke · correct · room · ledger · haze · sensors · guard
-                  config.json · emissions.json · *.test.js            (pure, unit-tested)
-src/components/   Scene · Strip · PageHero · MapView (lazy) · Live · Setup · Plans · Tools · Chrome
-src/              App.jsx · hooks.js (geolocation, motion, speech, useSnapshot) · api.js
-                  storage.js · demo.js · i18n.js
-server/           index.js      composition root (middleware, routes, listen)
-                  api.js        /healthz and the JSON API
-                  middleware.js security headers, no-cache, rate limiter
-                  validation.js input validation and clamping
-                  seo.js        robots.txt, sitemap.xml, llms.txt
-                  frontend.js   templated index.html, asset caching, SPA fallback
-                  snapshot.js   merges the sources, applies bias correction, caches
-                  sources/      openmeteo.js · firms.js · openaq.js
-                  ai/           client.js (Gemini + model fallback) · tools.js · plan.js
-                  planner.js · demo.js · http.js
-e2e/              a11y.cjs – browser smoke test + axe-core scan
-docs/             banner, screenshots and the intro video (saans-intro.mp4)
+src/logic/        dose · trap · smoke · correct · room · ledger · haze · sensors · guard · limits
+                  config.json · emissions.json                         (pure, unit-tested)
+src/components/   AirHero · HourSheet · AirTrend · SmokeAlert (Today)   Scene/ (landscape layers)
+                  Plans · plans/ (PlanCard, SharePoster) · ShareModal   Setup · setup/ (MemberForm)
+                  RoomCalc · Ledger · SkyCheck · MapView (lazy) · Live  Chrome · PageHero · Field · TabContent
+src/              App.jsx · useProfile.js · hooks.js (snapshot, plan, geolocation, motion, speech)
+                  api.js · storage.js · demo.js · i18n.js · testing/ (test setup)
+server/           index.js        composition root (middleware, routes, listen)
+                  api.js          /healthz and the JSON API
+                  middleware.js   security headers, no-cache, rate limiter
+                  validation.js   input validation and clamping
+                  seo.js          robots.txt, sitemap.xml, llms.txt
+                  frontend.js     templated index.html, asset caching, single-page-app fallback
+                  snapshot.js     merges the sources, applies bias correction, caches
+                  sources/        openmeteo.js · firms.js · openaq.js
+                  ai/             client.js (Gemini + model fallback) · tools.js · plan.js
+                  planner.js · demo.js · http.js · testing/ (fixtures)
+scripts/          build-frontend.mjs   builds the app after `npm install`, so no build output is committed
+e2e/              a11y.cjs             browser smoke test + axe-core scan of every screen
+docs/             banner and screenshots
 ```
+
+Every `*.test.js(x)` file sits beside the module it covers.
 
 ## Quality evidence
 
@@ -209,10 +216,10 @@ Scores are the author's own (out of 10), backed by tool output wherever a tool e
 
 | Criterion | Score | Evidence | Known gaps |
 |---|:-:|---|---|
-| **Code quality** | 8.5 | `npm run lint` and Prettier clean, with no lint-disable comments; pure single-purpose logic modules; the UI and the server are split into small, single-responsibility files (no source file over ~230 lines); named constants and JSDoc on the non-obvious parts; CI runs lint, tests, build | Plain JavaScript, not TypeScript; no formatter |
+| **Code quality** | 8.5 | `npm run lint` and Prettier clean, with no lint-disable comments; pure single-purpose logic modules; the UI and the server are split into small, single-responsibility files ; ESLint **enforces** complexity ≤ 10, functions ≤ 60 lines, files ≤ 250 lines, no nested ternaries and the jsx-a11y rules; knip finds no unused files, exports or dependencies; no duplicated code (jscpd: 0 clones); constants shared between browser and server live in one place; no build output or media committed; CI runs format check, lint, coverage tests and the build | Plain JavaScript, not TypeScript |
 | **Security** | 8.5 | `npm audit` → 0 vulnerabilities; API keys server-only; input validation and clamping on every endpoint; tool arguments validated; per-IP rate limits using the real client IP behind Cloud Run; CSP, `nosniff`, `X-Frame-Options`, `Permissions-Policy`; non-root container; no user data stored | Rate limiter is in-memory per instance; no auth by design; inline styles allowed in CSP |
 | **Efficiency** | 9 | Lighthouse (local build, throttled mobile): **Performance 96, SEO 100, Accessibility 100**; first paint 1.4 s, largest paint 2.2 s, 229 KiB transferred. Main JS **261 kB (84 kB gzip)**, down from 589 kB; responses are gzip-compressed, hashed assets are cached for a year, fonts load without blocking first paint, and the HTML ships a real content shell: Leaflet (150 kB) and html2canvas (199 kB) load only when used; 15-minute snapshot cache; parallel fetches; photos downscaled before upload | No service worker or offline cache |
-| **Testing** | 8 | 75 Vitest tests: formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom; `npm run e2e` loads every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e not run in CI |
+| **Testing** | 9 | **324 tests, 98% statement / 99% line coverage** with enforced floors: formulas and edge cases, the Gemini loop (mocked) including model fallback, cool-down and time budget, the number guard, every API route, input validation, rate limiting, security headers, the data sources (mocked), server start-up in all three launch modes, every component and hook, and the whole app driven like a user; `npm run e2e` loads every screen in a real browser with an axe-core scan | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors are verified by hand and through mocks, not in CI |
 | **Accessibility** | 9 | axe-core (WCAG 2.0/2.1 A + AA + best practice) reports **0 violations on all 6 screens, day and night**, after fixing contrast, a keyboard-unreachable scroller and heading order; skip link, landmarks, dialog semantics, visible focus ring, reduced motion, text legends (never colour alone), read-aloud | axe cannot judge text over the gradient hero; no human screen-reader walkthrough |
 | **Problem alignment** | 8.5 | Every item in the brief maps to a module or screen; the "LLM never does arithmetic" guard; demo mode so anyone can run it without keys | Emission factors unverified; only labels fully translated |
 
@@ -234,7 +241,18 @@ gcloud run deploy saans --source . --region asia-south1 --allow-unauthenticated 
   --set-secrets GEMINI_API_KEY=gemini-key:latest,FIRMS_KEY=firms-key:latest,OPENAQ_KEY=openaq-key:latest
 ```
 
-The multi-stage `Dockerfile` runs the tests during the build, ships only production dependencies, and runs as a non-root user. The server listens on `$PORT`.
+The multi-stage `Dockerfile` runs the tests during the build, ships only production dependencies, runs as a non-root user, and has a health check on `/healthz`. The server listens on `$PORT`.
+
+## Deploy to a Node.js host (for example Hostinger)
+
+| Setting | Value |
+|---|---|
+| Framework / runtime | Express on Node.js 22 |
+| Entry file | `server/index.js` (the root `server.js` also works) |
+| Build command | none: `npm install` builds the front end automatically (`postinstall`), so nothing generated is committed |
+| Environment variables | `GEMINI_API_KEY`, `FIRMS_KEY`, `OPENAQ_KEY` (all optional) and `SITE_URL` (your public address, used in canonical and social tags) |
+
+The server starts listening whether the host runs the file directly, imports it from a wrapper, or hands over a socket path instead of a port. Check `/healthz`, `/robots.txt` and `/llms.txt` after deploying. If the build was skipped (a production-only install), the server says so in its log and serves the API only.
 
 ## Honest limitations
 

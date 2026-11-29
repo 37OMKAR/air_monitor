@@ -43,23 +43,38 @@ const TENS = {
   ninety: 90,
 };
 
-export function numberWordsIn(text) {
+const singleDigit = (word) => {
+  if (word === 'one') return 1;
+  return UNITS[word] < 10 ? UNITS[word] : 0;
+};
+
+/** The number starting at tokens[i] and how many words it spans, or null if tokens[i] is not a number word. */
+function readNumberWord(tokens, i) {
+  const word = tokens[i];
+  const next = tokens[i + 1];
+  if (word in TENS) {
+    const unit = singleDigit(next);
+    return { value: TENS[word] + unit, span: unit ? 2 : 1 };
+  }
+  if (word in UNITS) {
+    const hundreds = next === 'hundred';
+    return { value: hundreds ? UNITS[word] * 100 : UNITS[word], span: hundreds ? 2 : 1 };
+  }
+  if (word === 'hundred') return { value: 100, span: 1 };
+  if (word === 'thousand') return { value: 1000, span: 1 };
+  return null;
+}
+
+function numberWordsIn(text) {
   const tokens =
     String(text)
       .toLowerCase()
       .match(/[a-z]+/g) || [];
   const found = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const w = tokens[i];
-    if (w in TENS) {
-      const next = tokens[i + 1];
-      const unit = next === 'one' ? 1 : next in UNITS && UNITS[next] < 10 ? UNITS[next] : 0;
-      found.push(String(TENS[w] + unit));
-      if (unit) i++;
-    } else if (w in UNITS) {
-      found.push(String(tokens[i + 1] === 'hundred' ? UNITS[w] * 100 : UNITS[w]));
-      if (tokens[i + 1] === 'hundred') i++;
-    } else if (w === 'hundred' || w === 'thousand') found.push(w === 'hundred' ? '100' : '1000');
+  for (let i = 0; i < tokens.length;) {
+    const read = readNumberWord(tokens, i);
+    if (read) found.push(String(read.value));
+    i += read ? read.span : 1;
   }
   return found;
 }
@@ -78,26 +93,33 @@ function canon(n) {
   return Number.isFinite(v) ? String(Number(v.toFixed(2))) : n;
 }
 
+function addNumber(allowed, value) {
+  for (const decimals of [0, 1, 2]) allowed.add(canon(value.toFixed(decimals)));
+  allowed.add(canon(value));
+  if (Number.isInteger(value) && value >= 0 && value <= 24) {
+    allowed.add(String(value % 12 || 12)); // 15 -> "3" (12-hour clock)
+    allowed.add(String(value % 24));
+  }
+}
+
+function addNumbersFromText(allowed, text) {
+  for (const n of numbersIn(text)) {
+    allowed.add(canon(n));
+    const value = Number(n);
+    if (Number.isInteger(value) && value <= 24) allowed.add(String(value % 12 || 12));
+  }
+}
+
+/** Every number found anywhere in the tool results (numbers, text, arrays, nested objects). */
 export function allowedFromTools(results) {
   const allowed = new Set();
-  const add = (v) => {
-    if (typeof v === 'number' && Number.isFinite(v)) {
-      for (const d of [0, 1, 2]) allowed.add(canon(v.toFixed(d)));
-      allowed.add(canon(v));
-      if (Number.isInteger(v) && v >= 0 && v <= 24) {
-        allowed.add(String(v % 12 || 12));
-        allowed.add(String(v % 24));
-      }
-    } else if (typeof v === 'string')
-      numbersIn(v).forEach((n) => {
-        allowed.add(canon(n));
-        if (Number(n) <= 24 && Number.isInteger(Number(n)))
-          allowed.add(String(Number(n) % 12 || 12));
-      });
-    else if (Array.isArray(v)) v.forEach(add);
-    else if (v && typeof v === 'object') Object.values(v).forEach(add);
+  const visit = (value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) addNumber(allowed, value);
+    else if (typeof value === 'string') addNumbersFromText(allowed, value);
+    else if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === 'object') Object.values(value).forEach(visit);
   };
-  add(results);
+  visit(results);
   return allowed;
 }
 

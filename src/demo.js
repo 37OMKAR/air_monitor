@@ -10,3 +10,13 @@ export const BLANK_FAMILY = [
 ];
 
 export const isDemoUrl = () => new URLSearchParams(location.search).has('demo');
+
+/** A blank person with sensible defaults, for the "Add person" button. */
+export const newMember = () => ({
+  id: `m${Date.now()}`,
+  name: '',
+  age: 30,
+  activity: 'light',
+  startHour: 7,
+  durationH: 1,
+});

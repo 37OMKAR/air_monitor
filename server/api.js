@@ -1,5 +1,5 @@
-import { cachedSnapshot } from './data.js';
-import { makePlan, describeSky } from './gemini.js';
+import { cachedSnapshot } from './snapshot.js';
+import { describeSky, makePlan } from './ai/plan.js';
 import { demoSnapshot } from './demo.js';
 import { noCache, rateLimit } from './middleware.js';
 import {

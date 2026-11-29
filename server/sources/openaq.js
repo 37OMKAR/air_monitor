@@ -1,12 +1,18 @@
 import { haversineKm } from '../../src/logic/smoke.js';
 import { getOk } from '../http.js';
 
+const hourKey = (reading) => {
+  const stamp = reading.period?.datetimeFrom?.utc ?? reading.period?.datetimeTo?.utc;
+  return stamp == null ? null : String(stamp).slice(0, 13);
+};
+const isUsable = (reading) => reading.value != null && reading.value >= 0;
+
 /** OpenAQ /hours results -> { 'YYYY-MM-DDTHH' (UTC): value }. Negative or missing values are dropped. */
 export function rowsFromOpenAq(results = []) {
   const byKey = {};
-  for (const r of results) {
-    const t = r.period?.datetimeFrom?.utc ?? r.period?.datetimeTo?.utc;
-    if (t != null && r.value != null && r.value >= 0) byKey[String(t).slice(0, 13)] = r.value;
+  for (const reading of results) {
+    const key = hourKey(reading);
+    if (key && isUsable(reading)) byKey[key] = reading.value;
   }
   return byKey;
 }

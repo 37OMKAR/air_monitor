@@ -1,45 +1,53 @@
 import { getOk } from '../http.js';
 
+const HOUR_MS = 3600e3;
+const BOX_DEGREES = 4; // search box: +/- 4 degrees around the user
+const LOW_MODIS_CONFIDENCE = 30;
+const FIRMS_DAY_RANGE = 2; // DAY_RANGE=1 is only the current UTC day (nearly empty just after 00:00 UTC)
+const DEDUPE_CELL_DEGREES = 0.01; // ~1 km
+
+/** "2026-11-28" + "0830" -> "2026-11-28T08:30Z" (UTC acquisition time), or null if either part is missing. */
+function acquiredAt({ date, time }) {
+  if (!date || !time) return null;
+  const hhmm = String(time).padStart(4, '0');
+  return `${date}T${hhmm.slice(0, 2)}:${hhmm.slice(2)}Z`;
+}
+
 /** Latest detection time as an ISO-like UTC string, or null. */
 export function newestFire(fires) {
-  let best = null;
-  for (const f of fires) {
-    if (!f.date || !f.time) continue;
-    const t = `${f.date}T${String(f.time)
-      .padStart(4, '0')
-      .replace(/(\d\d)(\d\d)/, '$1:$2')}Z`;
-    if (!best || t > best) best = t;
-  }
-  return best;
+  return fires.map(acquiredAt).reduce((best, t) => (t && (!best || t > best) ? t : best), null);
 }
+
+// VIIRS confidence is l/n/h; MODIS confidence is 0-100. Low-confidence detections are dropped in both.
+const isLowConfidence = (c) => (/^\d+$/.test(c) ? Number(c) < LOW_MODIS_CONFIDENCE : c === 'l');
 
 /** Parse a FIRMS area-API CSV into fire records (low-confidence detections dropped). */
 export function parseFirmsCsv(text) {
   const [head, ...rows] = text.trim().split('\n');
-  if (!head.startsWith('latitude')) throw new Error('FIRMS: ' + text.slice(0, 120));
-  const cols = head.split(',');
-  const ix = (c) => cols.indexOf(c);
-  // VIIRS confidence is l/n/h; MODIS confidence is 0-100. Drop low-confidence detections in both.
-  const isLow = (c) => (/^\d+$/.test(c) ? Number(c) < 30 : c === 'l');
+  if (!head.startsWith('latitude')) throw new Error(`FIRMS: ${text.slice(0, 120)}`);
+  const columns = head.split(',');
+  const col = (name) => columns.indexOf(name);
   return rows
-    .map((r) => r.split(','))
+    .map((row) => row.split(','))
     .map((c) => ({
-      lat: Number(c[ix('latitude')]),
-      lon: Number(c[ix('longitude')]),
-      frp: Number(c[ix('frp')]),
-      confidence: c[ix('confidence')],
-      date: c[ix('acq_date')],
-      time: c[ix('acq_time')],
+      lat: Number(c[col('latitude')]),
+      lon: Number(c[col('longitude')]),
+      frp: Number(c[col('frp')]),
+      confidence: c[col('confidence')],
+      date: c[col('acq_date')],
+      time: c[col('acq_time')],
     }))
-    .filter((f) => !isLow(f.confidence) && Number.isFinite(f.lat) && Number.isFinite(f.lon));
+    .filter(
+      (f) => !isLowConfidence(f.confidence) && Number.isFinite(f.lat) && Number.isFinite(f.lon),
+    );
 }
 
 /** Satellites often see the same fire: keep one detection per ~1 km cell (strongest FRP). Counts stay conservative ("at least"). */
-export function dedupeFires(fires, cell = 0.01) {
+export function dedupeFires(fires, cell = DEDUPE_CELL_DEGREES) {
   const best = new Map();
   for (const f of fires) {
-    const k = `${Math.round(f.lat / cell)}:${Math.round(f.lon / cell)}`;
-    if (!best.has(k) || (f.frp || 0) > (best.get(k).frp || 0)) best.set(k, f);
+    const key = `${Math.round(f.lat / cell)}:${Math.round(f.lon / cell)}`;
+    if (!best.has(key) || (f.frp || 0) > (best.get(key).frp || 0)) best.set(key, f);
   }
   return [...best.values()];
 }
@@ -56,33 +64,50 @@ export const FIRMS_SOURCES = (
 /** Keep detections from the last `hours` hours (UTC acquisition time). FIRMS day ranges are whole UTC days. */
 export function withinHours(fires, hours = 24, now = Date.now()) {
   return fires.filter((f) => {
-    if (!f.date || !f.time) return true;
-    const t = Date.parse(
-      `${f.date}T${String(f.time)
-        .padStart(4, '0')
-        .replace(/(\d\d)(\d\d)/, '$1:$2')}:00Z`,
-    );
-    return Number.isNaN(t) || (now - t <= hours * 3600e3 && t - now < 3600e3);
+    const stamp = acquiredAt(f);
+    if (!stamp) return true;
+    const t = Date.parse(`${stamp.slice(0, -1)}:00Z`);
+    return Number.isNaN(t) || (now - t <= hours * HOUR_MS && t - now < HOUR_MS);
   });
 }
 
-export async function fetchFires(lat, lon, key, sources = FIRMS_SOURCES, now = Date.now()) {
+const firmsUrl = (key, source, box) =>
+  `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${source}/${box}/${FIRMS_DAY_RANGE}`;
+
+const boundingBox = (lat, lon) =>
+  [lon - BOX_DEGREES, lat - BOX_DEGREES, lon + BOX_DEGREES, lat + BOX_DEGREES]
+    .map((v) => v.toFixed(3))
+    .join(',');
+
+/**
+ * Fires in the last 24 h around a point, merged across feeds. A failing feed is skipped and reported as
+ * "partial"; only if every feed fails does this throw.
+ */
+export async function fetchFires(
+  lat,
+  lon,
+  key,
+  { sources = FIRMS_SOURCES, now = Date.now() } = {},
+) {
   if (!key) return { status: 'no_key', fires: [] };
-  const [w, s, e, n] = [lon - 4, lat - 4, lon + 4, lat + 4].map((v) => v.toFixed(3));
+  const box = boundingBox(lat, lon);
   const results = await Promise.allSettled(
-    sources.map(async (src) => {
-      const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${src}/${w},${s},${e},${n}/2`; // DAY_RANGE=1 is only the current UTC day (nearly empty just after 00:00 UTC), so ask for 2 and trim to 24 h
-      return parseFirmsCsv(await (await getOk(url)).text());
-    }),
+    sources.map(async (source) =>
+      parseFirmsCsv(await (await getOk(firmsUrl(key, source, box))).text()),
+    ),
   );
-  const ok = results.filter((r) => r.status === 'fulfilled');
-  if (!ok.length) throw new Error(results[0].reason?.message || 'FIRMS unavailable');
+  const fulfilled = results.filter((r) => r.status === 'fulfilled');
+  if (!fulfilled.length) throw new Error(results[0].reason?.message || 'FIRMS unavailable');
+  const status =
+    fulfilled.length === results.length
+      ? 'ok'
+      : `partial (${fulfilled.length}/${results.length} feeds)`;
   return {
     sources: sources.filter((_, i) => results[i].status === 'fulfilled'),
-    status: ok.length === results.length ? 'ok' : `partial (${ok.length}/${results.length} feeds)`,
+    status,
     fires: dedupeFires(
       withinHours(
-        ok.flatMap((r) => r.value),
+        fulfilled.flatMap((r) => r.value),
         24,
         now,
       ),

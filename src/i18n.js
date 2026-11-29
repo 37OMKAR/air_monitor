@@ -99,4 +99,3 @@ const D = {
   loading: { en: 'Loading…', hi: 'लोड हो रहा है…', mr: 'लोड होत आहे…', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…' },
 };
 export const t = (lang, k) => D[k]?.[lang] ?? D[k]?.en ?? k;
-export const ACTIVITIES = ['rest', 'light', 'moderate', 'heavy'];

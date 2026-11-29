@@ -10,7 +10,12 @@ const ONE_YEAR = 'public, max-age=31536000, immutable';
  * long-cached hashed assets, real 404s for missing files, and the app shell for every other route.
  */
 export function registerFrontend(app, distDir) {
-  if (!fs.existsSync(distDir)) return;
+  if (!fs.existsSync(distDir)) {
+    console.warn(
+      '[saans] dist/ not found: serving the API only. Run `npm run build` to build the front end.',
+    );
+    return;
+  }
   const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   const sendIndex = (req, res) =>
     res

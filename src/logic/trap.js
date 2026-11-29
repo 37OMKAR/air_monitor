@@ -1,18 +1,23 @@
 /** Ventilation index VI = BLH (m) × wind (m/s). wind given in km/h (Open-Meteo default). */
-export const VI_TRAPPED = 6000;
-export const WIND_TRAPPED_KMH = 10;
-export const VI_GOOD = 10000;
+const VI_TRAPPED = 6000;
+const WIND_TRAPPED_KMH = 10;
+const VI_GOOD = 10000;
 
 export function ventilationIndex(blhM, windKmh) {
   return blhM * (windKmh / 3.6);
+}
+
+/** Red when trapped, amber while ventilation is modest, green once it is good. */
+function ventilationLevel(trapped, vi) {
+  if (trapped) return 'red';
+  return vi < VI_GOOD ? 'amber' : 'green';
 }
 
 /** Trapped = VI < 6000 AND wind < 10 km/h. */
 export function classify(blhM, windKmh) {
   const vi = ventilationIndex(blhM, windKmh);
   const trapped = vi < VI_TRAPPED && windKmh < WIND_TRAPPED_KMH;
-  const level = trapped ? 'red' : vi < VI_GOOD ? 'amber' : 'green';
-  return { vi, trapped, level };
+  return { vi, trapped, level: ventilationLevel(trapped, vi) };
 }
 
 /** hours: [{ time, blh, wind }] → hourly strip */

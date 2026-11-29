@@ -20,7 +20,7 @@ export function siteUrl(req) {
   return req.get('host') ? `${req.protocol}://${req.get('host')}` : DEFAULT_SITE_URL;
 }
 
-export function robotsTxt(base) {
+function robotsTxt(base) {
   const lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', ''];
   lines.push('# AI crawlers are welcome: this is a public, free information app.');
   for (const bot of AI_CRAWLERS) lines.push(`User-agent: ${bot}`, 'Allow: /');
@@ -28,7 +28,7 @@ export function robotsTxt(base) {
   return lines.join('\n');
 }
 
-export function sitemapXml(base) {
+function sitemapXml(base) {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -39,7 +39,7 @@ export function sitemapXml(base) {
   ].join('\n');
 }
 
-export const llmsTxt = (base) => `# Saans – Family Breath Budget
+const llmsTxt = (base) => `# Saans – Family Breath Budget
 
 > Saans is a free, mobile-first web app that turns satellite and weather data into an air-quality plan for each member of a family: when to step out, how much PM2.5 each person breathes, and what that equals in cigarettes.
 

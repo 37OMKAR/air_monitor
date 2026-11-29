@@ -19,7 +19,7 @@ function minFilter(src, w, h, r) {
   return out;
 }
 
-export function darkChannel({ data, width: w, height: h }, radius = 3) {
+function darkChannel({ data, width: w, height: h }, radius = 3) {
   const mins = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) mins[i] = Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
   return minFilter(mins, w, h, radius);
@@ -45,6 +45,13 @@ export function hazeScore(img, { omega = 0.95, radius = 3 } = {}) {
   return { score, atmosphericLight: A, label: hazeLabel(score) };
 }
 
+const HAZE_LABELS = [
+  [25, 'clear'],
+  [50, 'hazy'],
+  [75, 'very hazy'],
+];
+
 export function hazeLabel(score) {
-  return score < 25 ? 'clear' : score < 50 ? 'hazy' : score < 75 ? 'very hazy' : 'dense haze';
+  const match = HAZE_LABELS.find(([below]) => score < below);
+  return match ? match[1] : 'dense haze';
 }

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Strip, Scene, RoomCalc, Ledger, PlanCards } from './components.jsx';
+import { Strip } from './components/Strip.jsx';
+import { Scene } from './components/Scene.jsx';
+import { RoomCalc } from './components/RoomCalc.jsx';
+import { Ledger } from './components/Ledger.jsx';
+import { PlanCards } from './components/Plans.jsx';
 import { t, LANGS } from './i18n.js';
 import { demoSnapshot } from '../server/demo.js';
 

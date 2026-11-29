@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { modeFromSpeed, cadencePerMin, activityFromCadence } from './logic/sensors.js';
-import { getSnapshot } from './api.js';
+import { getPlan, getSnapshot } from './api.js';
 
 const REFRESH_MS = 30 * 60 * 1000;
+const MOTION_WINDOW_MS = 10_000; // step cadence is measured over the last 10 s of accelerometer samples
+const MIN_MOTION_SAMPLES = 50;
+const MOTION_UPDATE_MS = 2000;
 
 export function useGeo(enabled) {
   const [s, setS] = useState({ pos: null, speed: null, mode: 'unknown', error: null });
@@ -46,15 +49,15 @@ export function useMotion() {
       if (!a) return;
       const now = performance.now();
       buf.current.push({ t: now, mag: Math.hypot(a.x, a.y, a.z) });
-      buf.current = buf.current.filter((s) => now - s.t < 10000);
+      buf.current = buf.current.filter((s) => now - s.t < MOTION_WINDOW_MS);
     };
     window.addEventListener('devicemotion', h);
     const iv = setInterval(() => {
-      if (buf.current.length > 50) {
+      if (buf.current.length > MIN_MOTION_SAMPLES) {
         const spm = cadencePerMin(buf.current);
         setSt((x) => ({ ...x, spm, activity: activityFromCadence(spm) }));
       }
-    }, 2000);
+    }, MOTION_UPDATE_MS);
     return () => {
       window.removeEventListener('devicemotion', h);
       clearInterval(iv);
@@ -107,4 +110,25 @@ export function useSnapshot({ loc, demo, enabled }) {
   }, [enabled, key, lat, lon, demo, tick]);
 
   return { snap: fetched?.key === key ? fetched.data : null, error };
+}
+
+/** Asks the server for today's plan cards. The plan is cleared whenever the family or location changes. */
+export function usePlan({ loc, lang, family, demo }) {
+  const [plan, setPlan] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const request = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setPlan(await getPlan({ ...loc, lang, members: family, demo }));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return { plan, busy, error, request, clear: () => setPlan(null) };
 }

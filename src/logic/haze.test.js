@@ -16,9 +16,11 @@ function img(w, h, fn) {
 }
 describe('haze (dark channel prior)', () => {
   // Clear: saturated dark objects against bright sky
-  const clear = img(40, 30, (x, y) =>
-    y < 10 ? [200, 220, 255] : (x + y) % 7 === 0 ? [10, 80, 20] : [30, 40, 15],
-  );
+  const clearPixel = (x, y) => {
+    if (y < 10) return [200, 220, 255]; // sky
+    return (x + y) % 7 === 0 ? [10, 80, 20] : [30, 40, 15]; // dark foliage
+  };
+  const clear = img(40, 30, clearPixel);
   // Hazy: everything lifted to a bright greyish veil
   const hazy = img(40, 30, (x, y) => (y < 10 ? [215, 215, 220] : [190 + ((x + y) % 5), 188, 192]));
   it('clear scene scores lower than hazy scene', () => {

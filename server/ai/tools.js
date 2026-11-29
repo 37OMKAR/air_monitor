@@ -92,85 +92,113 @@ const slim = (w) =>
     cigarettes: round(w.cigarettes, 1),
   };
 
-export function makeToolRunner({ snapshot, members, plans }) {
-  const cur = snapshot.hours[snapshot.nowIndex];
-  const find = (id) => {
-    const m = members.find((x) => x.id === id);
-    if (!m) throw new Error(`Unknown member_id ${id}`);
-    return m;
+const currentHour = (snapshot) => snapshot.hours[snapshot.nowIndex];
+
+function findMember(members, id) {
+  const member = members.find((m) => m.id === id);
+  if (!member) throw new Error(`Unknown member_id ${id}`);
+  return member;
+}
+
+const ventilationTool =
+  ({ snapshot }) =>
+  () => {
+    const next = snapshot.hours.slice(snapshot.nowIndex, snapshot.nowIndex + 24);
+    const now = currentHour(snapshot);
+    return {
+      trappedHoursNext24: next.filter((h) => h.trapped).length,
+      nowTrapped: now.trapped,
+      nowPm25: round(now.pm25c, 0),
+      bestWindow: snapshot.best && {
+        startHour: snapshot.best.startHour,
+        endHour: snapshot.best.endHour % 24,
+      },
+    };
   };
+
+const smokeTool =
+  ({ snapshot }) =>
+  () => {
+    const s = snapshot.smoke;
+    return {
+      label: s.label,
+      count: s.count,
+      atLeast: true,
+      etaHours: s.etaHours == null ? null : round(s.etaHours, 0),
+      nearestKm: s.nearest ? round(s.nearest.distKm, 0) : null,
+    };
+  };
+
+const memberPlanTool =
+  ({ members, plans }) =>
+  ({ member_id: id }) => {
+    findMember(members, id);
+    const p = plans[id];
+    return {
+      baseline: slim(p.baseline),
+      recommended: slim(p.recommended),
+      doseSavedUg: round(p.doseSavedUg, 0),
+      cigarettesSaved: round(p.cigarettesSaved, 1),
+      indoorAlt: slim(p.indoorAlt),
+      changed: p.changed,
+    };
+  };
+
+const clampHours = (value) => Math.max(1, Math.min(6, Number(value)));
+
+const windowTool =
+  ({ snapshot, members }) =>
+  ({ member_id: id, start_hour: startHour, duration_hours: duration, place, activity }) => {
+    const member = findMember(members, id);
+    const index = snapshot.hours.findIndex(
+      (h, i) => i >= snapshot.nowIndex && hourOfDay(h.time) === Number(startHour),
+    );
+    if (index < 0) throw new Error('start_hour not in next 24 h');
+    const window = windowDose(member, snapshot, {
+      index,
+      duration: clampHours(duration),
+      place,
+      activity,
+    });
+    if (!window) throw new Error('No data for that window');
+    return slim(window);
+  };
+
+const roomTool =
+  ({ snapshot }) =>
+  ({ ach, cadr_m3h: cadr = 0, volume_m3: volume }) => {
+    const r = roomEstimate({ ach, cadr, volume, outdoorPm25: currentHour(snapshot).pm25c });
+    return {
+      ioRatio: round(r.io, 2),
+      indoorPm25: round(r.indoorPm25, 0),
+      timeToCleanMinutes: round(r.timeToCleanMinutes, 0),
+    };
+  };
+
+const ledgerTool =
+  ({ snapshot }) =>
+  ({ choice, km, age = 30 }) => {
+    const l = ledgerFor(choice, Number(km), { conc: currentHour(snapshot).pm25c, age });
+    return {
+      choice: l.label,
+      km: l.km,
+      minutes: round(l.minutes, 0),
+      co2_g: round(l.emit.co2_g, 0),
+      pm25_mg: round(l.emit.pm25_mg, 0),
+      doseUg: round(l.breathe.doseUg, 0),
+      cigarettes: round(l.breathe.cigarettes, 1),
+      factorsVerified: l.verified,
+    };
+  };
+
+/** Name -> implementation for every function Gemini may call. Each one is backed by tested code. */
+export function makeToolRunner(context) {
   return {
-    get_ventilation: () => {
-      const next = snapshot.hours.slice(snapshot.nowIndex, snapshot.nowIndex + 24);
-      return {
-        trappedHoursNext24: next.filter((h) => h.trapped).length,
-        nowTrapped: cur.trapped,
-        nowPm25: round(cur.pm25c, 0),
-        bestWindow: snapshot.best && {
-          startHour: snapshot.best.startHour,
-          endHour: snapshot.best.endHour % 24,
-        },
-      };
-    },
-    get_smoke: () => {
-      const s = snapshot.smoke;
-      return {
-        label: s.label,
-        count: s.count,
-        atLeast: true,
-        etaHours: s.etaHours == null ? null : round(s.etaHours, 0),
-        nearestKm: s.nearest ? round(s.nearest.distKm, 0) : null,
-      };
-    },
-    get_member_plan: ({ member_id }) => {
-      find(member_id);
-      const p = plans[member_id];
-      return {
-        baseline: slim(p.baseline),
-        recommended: slim(p.recommended),
-        doseSavedUg: round(p.doseSavedUg, 0),
-        cigarettesSaved: round(p.cigarettesSaved, 1),
-        indoorAlt: slim(p.indoorAlt),
-        changed: p.changed,
-      };
-    },
-    evaluate_window: ({ member_id, start_hour, duration_hours, place, activity }) => {
-      const m = find(member_id);
-      const idx = snapshot.hours.findIndex(
-        (h, i) => i >= snapshot.nowIndex && hourOfDay(h.time) === Number(start_hour),
-      );
-      if (idx < 0) throw new Error('start_hour not in next 24 h');
-      const w = windowDose(
-        m,
-        snapshot,
-        idx,
-        Math.max(1, Math.min(6, Number(duration_hours))),
-        place,
-        activity,
-      );
-      if (!w) throw new Error('No data for that window');
-      return slim(w);
-    },
-    get_room_estimate: ({ ach, cadr_m3h = 0, volume_m3 }) => {
-      const r = roomEstimate({ ach, cadr: cadr_m3h, volume: volume_m3, outdoorPm25: cur.pm25c });
-      return {
-        ioRatio: round(r.io, 2),
-        indoorPm25: round(r.indoorPm25, 0),
-        timeToCleanMinutes: round(r.timeToCleanMinutes, 0),
-      };
-    },
-    get_ledger: ({ choice, km, age = 30 }) => {
-      const l = ledgerFor(choice, Number(km), { conc: cur.pm25c, age });
-      return {
-        choice: l.label,
-        km: l.km,
-        minutes: round(l.minutes, 0),
-        co2_g: round(l.emit.co2_g, 0),
-        pm25_mg: round(l.emit.pm25_mg, 0),
-        doseUg: round(l.breathe.doseUg, 0),
-        cigarettes: round(l.breathe.cigarettes, 1),
-        factorsVerified: l.verified,
-      };
-    },
+    get_ventilation: ventilationTool(context),
+    get_smoke: smokeTool(context),
+    get_member_plan: memberPlanTool(context),
+    evaluate_window: windowTool(context),
+    get_room_estimate: roomTool(context),
+    get_ledger: ledgerTool(context),
   };
 }

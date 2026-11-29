@@ -1,4 +1,3 @@
-import React from 'react';
 import { SKY } from './Scene.jsx';
 
 /** Compact sky banner that gives every page the same look as the Today hero. */

@@ -1,4 +1,4 @@
-import { snapshotFrom } from './data.js';
+import { snapshotFrom } from './snapshot.js';
 import { destination } from '../src/logic/smoke.js';
 
 /** Deterministic synthetic winter-in-the-plains scenario so the app runs with no keys or network. */
