@@ -5,7 +5,12 @@ import { planMember, windowDose, ruleTips } from './planner.js';
 import { hourOfDay } from '../src/logic/trap.js';
 
 const LANG_NAME = { en: 'English', hi: 'Hindi (Devanagari)', mr: 'Marathi (Devanagari)', pa: 'Punjabi (Gurmukhi)' };
-const MODEL = () => process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Model names get retired (gemini-2.5-flash is closed to new keys). Try the configured model first, then the
+// always-current alias and known fallbacks; remember whichever works so later calls go straight to it.
+export const MODEL_FALLBACKS = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+let workingModel = null;
+export const modelCandidates = () => [...new Set([workingModel, process.env.GEMINI_MODEL, ...MODEL_FALLBACKS].filter(Boolean))];
+export const resetModelCache = () => { workingModel = null; };
 
 export const SYSTEM_RULES = (lang) => `You are Saans, a family air-quality coach.
 RULES:
@@ -55,13 +60,26 @@ export function makeToolRunner({ snapshot, members, plans }) {
   };
 }
 
+const RETRYABLE = new Set([404, 429, 500, 502, 503, 504]); // retired, rate-limited or overloaded: try the next model
+
 async function generate(body) {
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL()}:generateContent`, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify(body), signal: AbortSignal.timeout(45000),
-  });
-  if (!r.ok) throw new Error(`Gemini HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.json();
+  let lastErr;
+  for (const model of modelCandidates()) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(20000),
+      });
+      if (r.ok) { workingModel = model; return await r.json(); }
+      lastErr = new Error(`Gemini HTTP ${r.status} (${model}): ${(await r.text()).slice(0, 200)}`);
+      if (!RETRYABLE.has(r.status)) throw lastErr; // e.g. 400/401/403: a bad request or key, cycling models would only hide it
+    } catch (e) {
+      if (e.name !== 'TimeoutError' && e.name !== 'AbortError' && !String(e.message).startsWith('Gemini HTTP')) throw e;
+      lastErr = lastErr && String(lastErr.message).startsWith('Gemini HTTP') && e === lastErr ? lastErr : new Error(`Gemini timed out (${model})`);
+      if (String(e.message).startsWith('Gemini HTTP') && !RETRYABLE.has(Number(/HTTP (\d+)/.exec(e.message)[1]))) throw e;
+    }
+  }
+  throw lastErr;
 }
 
 const parseJson = (t) => { const m = t.replace(/```json|```/g, '').match(/\{[\s\S]*\}/); return m ? JSON.parse(m[0]) : null; };

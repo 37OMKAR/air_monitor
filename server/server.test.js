@@ -96,3 +96,48 @@ describe('http', () => {
     } finally { srv.close(); }
   });
 });
+
+describe('Gemini model fallback', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('skips a retired model (404) and uses the next one, then remembers it', async () => {
+    const { resetModelCache, runGemini } = await import('./gemini.js');
+    resetModelCache();
+    process.env.GEMINI_API_KEY = 'test'; process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+    const s = snap(), plans = { k: planMember(kid, s) };
+    const urls = [];
+    vi.stubGlobal('fetch', vi.fn(async (u) => {
+      urls.push(u);
+      if (urls.length === 1) return { ok: false, status: 404, text: async () => 'model retired' };
+      return { ok: true, json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ text: '{"summary":"s","cards":[{"member_id":"k","headline":"h","risk":"low","tips":[]}]}' }] } }] }) };
+    }));
+    const out = await runGemini({ snapshot: s, members: [kid], plans, lang: 'en' });
+    expect(out.parsed.cards[0].member_id).toBe('k');
+    expect(urls[0]).toContain('gemini-2.5-flash:generateContent');
+    expect(urls[1]).toContain('gemini-3.1-flash-lite');
+    urls.length = 0; await runGemini({ snapshot: s, members: [kid], plans, lang: 'en' });
+    expect(urls[0]).toContain('gemini-3.1-flash-lite'); // remembered
+    delete process.env.GEMINI_MODEL;
+  });
+  it('falls back when a model is overloaded (503) or times out', async () => {
+    const { resetModelCache, runGemini } = await import('./gemini.js');
+    resetModelCache(); process.env.GEMINI_API_KEY = 'test'; delete process.env.GEMINI_MODEL;
+    const s = snap(), plans = { k: planMember(kid, s) }; let n = 0;
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      n++;
+      if (n === 1) return { ok: false, status: 503, text: async () => 'overloaded' };
+      if (n === 2) { const e = new Error('t'); e.name = 'TimeoutError'; throw e; }
+      return { ok: true, json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ text: '{"cards":[{"member_id":"k","tips":[]}]}' }] } }] }) };
+    }));
+    const out = await runGemini({ snapshot: s, members: [kid], plans, lang: 'en' });
+    expect(out.parsed.cards[0].member_id).toBe('k');
+    expect(n).toBe(3);
+  });
+  it('does not mask real errors (e.g. 403) by cycling models', async () => {
+    const { resetModelCache, runGemini } = await import('./gemini.js');
+    resetModelCache(); process.env.GEMINI_API_KEY = 'bad';
+    const calls = vi.fn(async () => ({ ok: false, status: 403, text: async () => 'forbidden' }));
+    vi.stubGlobal('fetch', calls);
+    await expect(runGemini({ snapshot: snap(), members: [kid], plans: { k: planMember(kid, snap()) }, lang: 'en' })).rejects.toThrow(/403/);
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+});
