@@ -78,7 +78,12 @@ if (fs.existsSync(dist)) {
   app.use((req, r, next) => (req.method === 'GET' && !req.path.startsWith('/api') ? r.sendFile(path.join(dist, 'index.html')) : next()));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT) || 8080;
-  app.listen(port, '0.0.0.0', () => console.log(`Saans listening on :${port}`));
+// Always listen, even when a host (Hostinger/Passenger, PM2, a wrapper script) imports this file instead of running it.
+// Only the test runner imports `app` without wanting a listener.
+if (!process.env.VITEST) {
+  const raw = process.env.PORT || 8080;
+  const log = () => console.log(`Saans listening on ${raw} (node ${process.version})`);
+  if (/^\d+$/.test(String(raw))) app.listen(Number(raw), '0.0.0.0', log); // normal TCP port
+  else app.listen(raw, log); // some hosts (Passenger) hand over a socket path instead
+  process.on('unhandledRejection', (e) => console.error('unhandledRejection:', e));
 }
