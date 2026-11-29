@@ -53,3 +53,17 @@ describe('last-24-hours window', () => {
     expect(withinHours(fires, 24, now).length).toBe(3);
   });
 });
+
+describe('OpenAQ hourly rows', () => {
+  it('maps hourly results to UTC hour keys and drops negatives/nulls', async () => {
+    const { rowsFromOpenAq } = await import('./data.js');
+    const rows = rowsFromOpenAq([
+      { value: 120, period: { datetimeFrom: { utc: '2026-11-29T05:00:00Z' } } },
+      { value: -999, period: { datetimeFrom: { utc: '2026-11-29T06:00:00Z' } } },
+      { value: null, period: { datetimeFrom: { utc: '2026-11-29T07:00:00Z' } } },
+      { value: 88, period: { datetimeTo: { utc: '2026-11-29T09:00:00Z' } } },
+    ]);
+    expect(rows).toEqual({ '2026-11-29T05': 120, '2026-11-29T09': 88 });
+    expect(rowsFromOpenAq()).toEqual({});
+  });
+});

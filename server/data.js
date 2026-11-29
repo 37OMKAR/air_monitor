@@ -80,7 +80,20 @@ export async function fetchFires(lat, lon, key, sources = FIRMS_SOURCES, now = D
   return { sources: sources.filter((_, i) => results[i].status === 'fulfilled'), status: ok.length === results.length ? 'ok' : `partial (${ok.length}/${results.length} feeds)`, fires: dedupeFires(withinHours(ok.flatMap((r) => r.value), 24, now)) };
 }
 
-/** OpenAQ v3: nearest PM2.5 station within 25 km, last 48 h hourly means. */
+/** OpenAQ /hours results -> { 'YYYY-MM-DDTHH' (UTC): value }. Negative or missing values are dropped. */
+export function rowsFromOpenAq(results = []) {
+  const byKey = {};
+  for (const r of results) {
+    const t = r.period?.datetimeFrom?.utc ?? r.period?.datetimeTo?.utc;
+    if (t != null && r.value != null && r.value >= 0) byKey[String(t).slice(0, 13)] = r.value;
+  }
+  return byKey;
+}
+
+/**
+ * OpenAQ v3: PM2.5 stations within 25 km. Tries the 3 nearest and uses the first with at least 6 hourly readings
+ * in the last 48 h (a nearby station that stopped reporting is skipped). Always reports what it found, for diagnosis.
+ */
 export async function fetchStation(lat, lon, key) {
   if (!key) return { status: 'no_key', byKey: {} };
   const h = { 'X-API-Key': key };
@@ -88,17 +101,22 @@ export async function fetchStation(lat, lon, key) {
   const cands = (locs.results || []).map((l) => ({
     name: l.name, distKm: haversineKm(lat, lon, l.coordinates.latitude, l.coordinates.longitude),
     sensor: (l.sensors || []).find((s) => s.parameter?.id === 2 || /pm25/i.test(s.parameter?.name || '')),
-  })).filter((c) => c.sensor).sort((a, b) => a.distKm - b.distKm);
+  })).filter((c) => c.sensor).sort((a, b) => a.distKm - b.distKm).slice(0, 3);
   if (!cands.length) return { status: 'no_station', byKey: {} };
-  const st = cands[0];
-  const from = new Date(Date.now() - 50 * 3600e3).toISOString();
-  const data = await (await J(`https://api.openaq.org/v3/sensors/${st.sensor.id}/hours?datetime_from=${from}&limit=100`, { headers: h })).json();
-  const byKey = {};
-  for (const r of data.results || []) {
-    const t = r.period?.datetimeFrom?.utc;
-    if (t != null && r.value != null && r.value >= 0) byKey[t.slice(0, 13)] = r.value;
+  const from = new Date(Date.now() - 50 * 3600e3).toISOString().slice(0, 19) + 'Z';
+  const to = new Date(Date.now() + 3600e3).toISOString().slice(0, 19) + 'Z';
+  const tried = [];
+  for (const st of cands) {
+    let byKey = {};
+    try {
+      const data = await (await J(`https://api.openaq.org/v3/sensors/${st.sensor.id}/hours?datetime_from=${from}&datetime_to=${to}&limit=100`, { headers: h })).json();
+      byKey = rowsFromOpenAq(data.results);
+    } catch (e) { tried.push({ name: st.name, error: e.message }); continue; }
+    const keys = Object.keys(byKey).sort();
+    tried.push({ name: st.name, distKm: Math.round(st.distKm * 10) / 10, rows: keys.length, latest: keys.at(-1) ?? null });
+    if (keys.length >= 6) return { status: 'ok', name: st.name, distKm: st.distKm, byKey, tried };
   }
-  return { status: 'ok', name: st.name, distKm: st.distKm, byKey };
+  return { status: 'ok', name: cands[0].name, distKm: cands[0].distKm, byKey: {}, tried, stale: true };
 }
 
 export async function buildSnapshot(lat, lon, env = process.env) {
@@ -142,7 +160,7 @@ export function snapshotFrom({ lat, lon, aq, wx, firms, station, nowKeyOverride 
   return {
     meta: { lat, lon, utcOffsetSeconds: offset, fetchedAt: new Date().toISOString(), timezone: aq.timezone, sources: { firms: firms.status, station: station.status } },
     nowIndex, hours,
-    correction: { ...corr, station: station.name ? { name: station.name, distKm: station.distKm } : null, status: station.status },
+    correction: { ...corr, station: station.name ? { name: station.name, distKm: station.distKm } : null, status: station.status, tried: station.tried ?? null },
     best: bestWindow(upcomingStrip, { len: 2 }) && { ...bestWindow(upcomingStrip, { len: 2 }), startIndex: nowIndex + bestWindow(upcomingStrip, { len: 2 }).startIndex },
     smoke: { ...smokeRisk({ lat, lon, fires: firms.fires, upwindDeg: cur.d850, wind850Kmh: cur.w850 }), fireFeedStatus: firms.status },
     fires: firms.fires.slice(0, 600),
