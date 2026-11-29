@@ -4,7 +4,7 @@ import { getSnapshot, getPlan } from './api.js';
 import { useGeo, useMotion } from './hooks.js';
 import { Setup, Strip, Live, PlanCards, ShareModal, RoomCalc, SkyCheck, Ledger } from './components.jsx';
 
-const MapView = lazy(() => import('./components/MapView.jsx')); // Leaflet loads only when the map is shown
+const MapView = lazy(() => import('./components/MapView.jsx').then((m) => ({ default: m.MapView }))); // Leaflet loads only when the map is shown
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
 

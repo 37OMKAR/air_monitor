@@ -1,4 +1,4 @@
-// Automated accessibility scan (axe-core) of every screen in a real browser.
+// End-to-end smoke test: every screen renders in a real browser (incl. the lazy map) and passes an axe-core accessibility scan.
 // Usage: npm run build && node server/index.js &  then  npm run e2e   (needs `playwright` installed)
 const { chromium } = require('playwright');
 const axe = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -16,6 +16,8 @@ const BASE = process.env.BASE || 'http://localhost:8099';
   for (const q of ['demo=1&hour=15', 'demo=1']) {
     const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await p.goto(`${BASE}/?${q}`); await p.waitForSelector('section[aria-label="Air right now"]');
+    await p.waitForSelector('.leaflet-container', { timeout: 10000 }); // lazy-loaded map must mount
+    console.log('map mounted');
     await scan(p, `today (${q})`);
     for (const tab of ['Plans', 'Room', 'Trips', 'Sky Check']) {
       await p.click(`nav >> text=${tab}`);
