@@ -24,6 +24,8 @@
 <img src="docs/screens/02-night.jpg" width="230" alt="Smog night: indigo sky, moon, 256 µg/m³"> &nbsp;
 <img src="docs/screens/04-plans.jpg" width="230" alt="Per-person plan cards">
 
+<a href="docs/saans-intro.mp4"><b>▶ Watch the 70-second intro video</b></a>
+
 <sub>Screens captured from the built-in **demo mode** (a synthetic scenario), so they do not show real air quality.</sub>
 
 </div>
@@ -177,7 +179,7 @@ src/components/  Scene · Strip · MapView (lazy) · Live · Setup · Plans · T
 src/           App.jsx · hooks.js (geolocation, DeviceMotion, speech) · i18n.js · api.js
 server/        data.js (Open-Meteo, FIRMS, OpenAQ) · planner.js · gemini.js · demo.js · index.js
 e2e/           a11y.cjs – browser smoke test + axe-core scan
-docs/          banner and screenshots
+docs/          banner, screenshots and the intro video (saans-intro.mp4)
 Dockerfile · .github/workflows/ci.yml · eslint.config.js
 ```
 
