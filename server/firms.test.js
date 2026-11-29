@@ -23,3 +23,18 @@ describe('FIRMS parsing', () => {
     expect(d.find((x) => Math.abs(x.lat - 30.1) < 0.01).frp).toBe(20);
   });
 });
+
+describe('FIRMS freshness and MODIS', () => {
+  it('handles MODIS numeric confidence (drops < 30)', async () => {
+    const { parseFirmsCsv: p } = await import('./data.js');
+    const csv = `latitude,longitude,brightness,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_t31,frp,daynight
+30.0,75.0,330,1,1,2026-11-28,0830,Terra,MODIS,85,6.1NRT,295,15,D
+30.5,75.5,320,1,1,2026-11-28,0830,Terra,MODIS,12,6.1NRT,290,4,D`;
+    expect(p(csv).length).toBe(1);
+  });
+  it('reports the newest detection time', async () => {
+    const { newestFire } = await import('./data.js');
+    expect(newestFire([{ date: '2026-11-28', time: '0830' }, { date: '2026-11-29', time: '0105' }])).toBe('2026-11-29T01:05Z');
+    expect(newestFire([])).toBeNull();
+  });
+});

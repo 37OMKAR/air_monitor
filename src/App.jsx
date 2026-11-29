@@ -26,6 +26,7 @@ export default function App() {
   const [fetched, setFetched] = useState(null); const [plan, setPlan] = useState(null);
   const [err, setErr] = useState(null); const [busy, setBusy] = useState(false); const [share, setShare] = useState(null);
   const [demo, setDemo] = useState(() => urlDemo() || load('demo', false));
+  const [tick, setTick] = useState(0); // bumps every 30 min (and when the tab regains focus) so the data keeps itself fresh
   const reqKey = loc ? `${loc.lat},${loc.lon},${demo}` : null;
   const snap = fetched && fetched.key === reqKey ? fetched.data : null; // stale responses are ignored, so no reset effect is needed
   useEffect(() => { document.documentElement.lang = lang; save('lang', lang); }, [lang]);
@@ -34,7 +35,14 @@ export default function App() {
     let live = true;
     getSnapshot(loc.lat, loc.lon, demo).then((data) => live && setFetched({ key: reqKey, data })).catch((e) => live && setErr(e.message));
     return () => { live = false; };
-  }, [reqKey, setup]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reqKey, setup, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    const iv = setInterval(bump, 30 * 60 * 1000);
+    const vis = () => { if (document.visibilityState === 'visible') bump(); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', vis); };
+  }, []);
   const geo = useGeo(!setup); const motion = useMotion();
   const makePlan = async () => { setBusy(true); setErr(null); try { setPlan(await getPlan({ ...loc, lang, members: family, demo })); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
 

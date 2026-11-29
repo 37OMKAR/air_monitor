@@ -20,20 +20,33 @@ export async function fetchOpenMeteo(lat, lon) {
   return { aq, wx };
 }
 
+/** Latest detection time as an ISO-like UTC string, or null. */
+export function newestFire(fires) {
+  let best = null;
+  for (const f of fires) {
+    if (!f.date || !f.time) continue;
+    const t = `${f.date}T${String(f.time).padStart(4, '0').replace(/(\d\d)(\d\d)/, '$1:$2')}Z`;
+    if (!best || t > best) best = t;
+  }
+  return best;
+}
+
 /** Parse a FIRMS area-API CSV into fire records (low-confidence detections dropped). */
 export function parseFirmsCsv(text) {
   const [head, ...rows] = text.trim().split('\n');
   if (!head.startsWith('latitude')) throw new Error('FIRMS: ' + text.slice(0, 120));
   const cols = head.split(',');
   const ix = (c) => cols.indexOf(c);
+  // VIIRS confidence is l/n/h; MODIS confidence is 0-100. Drop low-confidence detections in both.
+  const isLow = (c) => (/^\d+$/.test(c) ? Number(c) < 30 : c === 'l');
   return rows.map((r) => r.split(',')).map((c) => ({
     lat: Number(c[ix('latitude')]), lon: Number(c[ix('longitude')]),
     frp: Number(c[ix('frp')]), confidence: c[ix('confidence')], date: c[ix('acq_date')], time: c[ix('acq_time')],
-  })).filter((f) => f.confidence !== 'l' && Number.isFinite(f.lat) && Number.isFinite(f.lon));
+  })).filter((f) => !isLow(f.confidence) && Number.isFinite(f.lat) && Number.isFinite(f.lon));
 }
 
-/** Two satellites often see the same fire: keep one detection per ~400 m cell (strongest FRP). */
-export function dedupeFires(fires, cell = 0.004) {
+/** Satellites often see the same fire: keep one detection per ~1 km cell (strongest FRP). Counts stay conservative ("at least"). */
+export function dedupeFires(fires, cell = 0.01) {
   const best = new Map();
   for (const f of fires) {
     const k = `${Math.round(f.lat / cell)}:${Math.round(f.lon / cell)}`;
@@ -42,8 +55,9 @@ export function dedupeFires(fires, cell = 0.004) {
   return [...best.values()];
 }
 
-// VIIRS S-NPP is listed by FIRMS as available only until 2 Nov 2026, so we use the NOAA-20 and NOAA-21 VIIRS feeds.
-export const FIRMS_SOURCES = (process.env.FIRMS_SOURCES || 'VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT').split(',').map((x) => x.trim()).filter(Boolean);
+// VIIRS S-NPP is listed by FIRMS as available only until 2 Nov 2026, so we use the feeds that run through the present:
+// VIIRS NOAA-20, VIIRS NOAA-21 and MODIS near-real-time. A failing feed is skipped, the rest still count.
+export const FIRMS_SOURCES = (process.env.FIRMS_SOURCES || 'VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT,MODIS_NRT').split(',').map((x) => x.trim()).filter(Boolean);
 
 export async function fetchFires(lat, lon, key, sources = FIRMS_SOURCES) {
   if (!key) return { status: 'no_key', fires: [] };
@@ -54,7 +68,7 @@ export async function fetchFires(lat, lon, key, sources = FIRMS_SOURCES) {
   }));
   const ok = results.filter((r) => r.status === 'fulfilled');
   if (!ok.length) throw new Error(results[0].reason?.message || 'FIRMS unavailable');
-  return { status: ok.length === results.length ? 'ok' : `partial (${ok.length}/${results.length} feeds)`, fires: dedupeFires(ok.flatMap((r) => r.value)) };
+  return { sources: sources.filter((_, i) => results[i].status === 'fulfilled'), status: ok.length === results.length ? 'ok' : `partial (${ok.length}/${results.length} feeds)`, fires: dedupeFires(ok.flatMap((r) => r.value)) };
 }
 
 /** OpenAQ v3: nearest PM2.5 station within 25 km, last 48 h hourly means. */
@@ -123,6 +137,7 @@ export function snapshotFrom({ lat, lon, aq, wx, firms, station, nowKeyOverride 
     best: bestWindow(upcomingStrip, { len: 2 }) && { ...bestWindow(upcomingStrip, { len: 2 }), startIndex: nowIndex + bestWindow(upcomingStrip, { len: 2 }).startIndex },
     smoke: { ...smokeRisk({ lat, lon, fires: firms.fires, upwindDeg: cur.d850, wind850Kmh: cur.w850 }), fireFeedStatus: firms.status },
     fires: firms.fires.slice(0, 600),
+    freshness: { fetchedAt: new Date().toISOString(), newestFire: newestFire(firms.fires), firmsSources: firms.sources ?? null },
   };
 }
 

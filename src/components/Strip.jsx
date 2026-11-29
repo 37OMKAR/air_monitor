@@ -68,6 +68,7 @@ export function Strip({ snap, lang, place }) {
       </div>
       <div className="flex flex-wrap gap-3 text-sm mt-2"><span style={{ color: TXT.red }}>■ {t(lang, 'trapped')}</span><span style={{ color: TXT.amber }}>■ Mixed</span><span style={{ color: TXT.green }}>■ Ventilated</span></div>
       <p className="text-xs text-mute mt-2">{snap.correction.ok ? `PM2.5 corrected ×${snap.correction.r.toFixed(2)} using ${snap.correction.station?.name} (${snap.correction.n} h)` : 'Model values (no station correction)'} · fires: {snap.meta.sources.firms}</p>
+      <p className="text-xs text-mute mt-1">Updated {new Date(snap.freshness?.fetchedAt ?? snap.meta.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{snap.freshness?.newestFire ? ` · newest fire detection ${snap.freshness.newestFire.replace('T', ' ').replace('Z', ' UTC')}` : ''} · refreshes every 30 min</p>
     </div>
     <div className="rounded-3xl bg-[#FFF3EA] border border-[#FFD9C0] p-4 flex gap-3 items-start" role="status">
       <span className="mt-2 h-3 w-3 rounded-full bg-clay shrink-0" aria-hidden="true" />

@@ -48,6 +48,7 @@ export function sanitizeMembers(raw) {
   return out;
 }
 
+app.use('/api', (_q, res, next) => { res.set('Cache-Control', 'no-cache'); next(); });
 app.get('/healthz', (_q, r) => r.json({ ok: true }));
 
 app.get('/api/snapshot', limit(30), async (req, res) => {
@@ -73,7 +74,7 @@ app.post('/api/sky', limit(6), async (req, res) => {
 });
 
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist, { maxAge: '1h' }));
+  app.use(express.static(dist, { maxAge: '1h', setHeaders: (res, file) => { if (file.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
   app.use((req, r, next) => (req.method === 'GET' && !req.path.startsWith('/api') ? r.sendFile(path.join(dist, 'index.html')) : next()));
 }
 
