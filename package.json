@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Saans \u2013 Family Breath Budget",
+  "description": "Saans – Family Breath Budget",
   "engines": {
     "node": ">=20.10"
   },
@@ -17,6 +17,7 @@
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
+    "compression": "^1.8.2",
     "express": "^5.3.0",
     "html2canvas": "^1.4.1",
     "leaflet": "^1.9.4",

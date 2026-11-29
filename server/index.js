@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -10,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(__dirname, '../dist');
 export const app = express();
 app.disable('x-powered-by');
+app.use(compression()); // gzip/deflate for HTML, JS, CSS, JSON
 app.set('trust proxy', 1); // Cloud Run terminates TLS: use the real client IP for rate limiting
 app.use((_q, res, next) => {
   res.set({
@@ -73,9 +75,61 @@ app.post('/api/sky', limit(6), async (req, res) => {
   catch (e) { console.error(e); res.status(502).json({ error: e.message }); }
 });
 
+const SITE_URL = (process.env.SITE_URL || 'https://lonewolf37.sustainability.ind.in').replace(/\/$/, '');
+const siteUrl = (req) => (process.env.SITE_URL ? SITE_URL : `${req.protocol}://${req.get('host')}`);
+
+// Discovery files for search engines and AI assistants. They are served by the app itself so they always match the live domain.
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\n\n# AI crawlers are welcome: this is a public, free information app.\nUser-agent: GPTBot\nAllow: /\nUser-agent: ChatGPT-User\nAllow: /\nUser-agent: OAI-SearchBot\nAllow: /\nUser-agent: ClaudeBot\nAllow: /\nUser-agent: Claude-User\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\nUser-agent: Google-Extended\nAllow: /\nUser-agent: Applebot-Extended\nAllow: /\n\nSitemap: ${siteUrl(req)}/sitemap.xml\n`);
+});
+app.get('/sitemap.xml', (req, res) => {
+  const u = siteUrl(req);
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${u}/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>\n  <url><loc>${u}/llms.txt</loc><changefreq>monthly</changefreq></url>\n</urlset>\n`);
+});
+app.get('/llms.txt', (req, res) => {
+  const u = siteUrl(req);
+  res.type('text/plain; charset=utf-8').send(`# Saans – Family Breath Budget
+
+> Saans is a free, mobile-first web app that turns satellite and weather data into an air-quality plan for each member of a family: when to step out, how much PM2.5 each person breathes, and what that equals in cigarettes.
+
+Live app: ${u}/
+Demo with synthetic data (no sign-in, no keys): ${u}/?demo=1
+Source code: https://github.com/37OMKAR/air_monitor
+
+## What it does
+- Hourly PM2.5 (Open-Meteo / CAMS), corrected with the nearest OpenAQ station when available.
+- Ventilation index (boundary-layer height x wind): marks hours when smog is trapped and the best two-hour window to go outside.
+- Upwind smoke: NASA FIRMS fire detections (VIIRS NOAA-20/21, MODIS) within 30 degrees of the 850 hPa upwind bearing and 400 km, with an arrival estimate. Counts are lower bounds.
+- Per-person plans: dose = concentration x place factor x breathing rate x hours; cigarette equivalent = dose / (22 ug/m3 x 16 m3).
+- Room calculator for closed windows and air purifiers; a trips ledger comparing emissions with what you breathe; a camera "Sky Check" haze score.
+- Languages: English, Hindi, Marathi, Punjabi; voice read-aloud; WhatsApp share card.
+
+## How it is built
+React, Vite, Tailwind, Leaflet; Node/Express backend; Gemini function calling over deterministic, unit-tested modules. All numbers come from the tested modules, never from the language model.
+
+## Limits
+Estimates for information only, not medical advice. Fire counts are lower bounds. Model PM2.5 can differ from ground sensors.
+`);
+});
+
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist, { maxAge: '1h', setHeaders: (res, file) => { if (file.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
-  app.use((req, r, next) => (req.method === 'GET' && !req.path.startsWith('/api') ? r.sendFile(path.join(dist, 'index.html')) : next()));
+  // index.html is a template: {{SITE_URL}} is filled in so canonical and social tags match the live domain.
+  const indexTpl = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const sendIndex = (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(indexTpl.replaceAll('{{SITE_URL}}', siteUrl(req)));
+  app.get('/', sendIndex);
+  app.use(express.static(dist, {
+    index: false, maxAge: '1h',
+    setHeaders: (res, file) => {
+      if (file.includes(`${path.sep}assets${path.sep}`)) res.set('Cache-Control', 'public, max-age=31536000, immutable'); // content-hashed filenames
+      else if (file.endsWith('.html')) res.set('Cache-Control', 'no-cache');
+    },
+  }));
+  // Unknown file-like paths are real 404s (not the app); everything else is the single-page app.
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+    if (path.extname(req.path)) return res.status(404).type('text/plain').send('Not found');
+    return sendIndex(req, res);
+  });
 }
 
 // Always listen, even when a host (Hostinger/Passenger, PM2, a wrapper script) imports this file instead of running it.
