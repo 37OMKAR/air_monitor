@@ -17,8 +17,12 @@ export function detectSteps(samples, { threshold = 1.0, minGapMs = 280 } = {}) {
   const steps = [];
   let last = -Infinity;
   for (let i = 1; i < samples.length; i++) {
-    const a = samples[i - 1].mag - mean, b = samples[i].mag - mean;
-    if (a < threshold && b >= threshold && samples[i].t - last >= minGapMs) { steps.push(samples[i].t); last = samples[i].t; }
+    const a = samples[i - 1].mag - mean,
+      b = samples[i].mag - mean;
+    if (a < threshold && b >= threshold && samples[i].t - last >= minGapMs) {
+      steps.push(samples[i].t);
+      last = samples[i].t;
+    }
   }
   return steps;
 }

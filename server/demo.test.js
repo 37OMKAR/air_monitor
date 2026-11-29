@@ -15,8 +15,11 @@ describe('demo scenario', () => {
     expect(s.smoke.count).toBeGreaterThan(0);
     expect(s.smoke.atLeast).toBe(true);
   });
-  it('moving a child\'s walk to the clean window saves dose', () => {
-    const p = planMember({ id: 'a', name: 'A', age: 8, activity: 'moderate', startHour: 7, durationH: 2 }, s);
+  it("moving a child's walk to the clean window saves dose", () => {
+    const p = planMember(
+      { id: 'a', name: 'A', age: 8, activity: 'moderate', startHour: 7, durationH: 2 },
+      s,
+    );
     expect(p.doseSavedUg).toBeGreaterThan(0);
   });
 });

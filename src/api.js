@@ -1,4 +1,28 @@
-const j = async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; };
-export const getSnapshot = (lat, lon, demo) => fetch(`/api/snapshot?lat=${lat}&lon=${lon}${demo ? '&demo=1' : ''}${demo ? (new URLSearchParams(location.search).get('hour') ? `&hour=${new URLSearchParams(location.search).get('hour')}` : '') : ''}`).then(j);
-export const getPlan = (body) => fetch('/api/plan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(j);
-export const postSky = (body) => fetch('/api/sky', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(j);
+// Thin client for the Saans backend. Every call resolves to parsed JSON or throws an Error with a readable message.
+async function request(path, options) {
+  const res = await fetch(path, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+const postJson = (path, body) =>
+  request(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+/** In demo mode the page URL may pin the time of day (?hour=15), which is forwarded to the server. */
+export function getSnapshot(lat, lon, demo) {
+  const params = new URLSearchParams({ lat, lon });
+  if (demo) {
+    params.set('demo', '1');
+    const hour = new URLSearchParams(location.search).get('hour');
+    if (hour) params.set('hour', hour);
+  }
+  return request(`/api/snapshot?${params}`);
+}
+
+export const getPlan = (body) => postJson('/api/plan', body);
+export const postSky = (body) => postJson('/api/sky', body);

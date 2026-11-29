@@ -1,56 +1,106 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#4F8DF5" />
-<title>Saans – Family Breath Budget | Air quality plans for every family member</title>
-<meta name="description" content="Saans turns free satellite and weather data into a plan for each family member: the best hour to step out, the dose of PM2.5 saved, and what it equals in cigarettes. English, Hindi, Marathi and Punjabi." />
-<link rel="canonical" href="{{SITE_URL}}/" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<meta name="robots" content="index, follow, max-image-preview:large" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="Saans" />
-<meta property="og:title" content="Saans – Family Breath Budget" />
-<meta property="og:description" content="When should each person in your family step out, and what does the air cost their lungs? Free satellite and weather data, explained in cigarettes." />
-<meta property="og:url" content="{{SITE_URL}}/" />
-<meta property="og:image" content="{{SITE_URL}}/og.jpg" />
-<meta property="og:image:alt" content="Saans app screens showing a sky that changes with air quality, hourly air quality and a per-person plan" />
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Saans – Family Breath Budget" />
-<meta name="twitter:description" content="A breathing plan for each family member, from free satellite and weather data." />
-<meta name="twitter:image" content="{{SITE_URL}}/og.jpg" />
-<link rel="alternate" type="text/plain" href="/llms.txt" title="Saans description for AI assistants" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Saans – Family Breath Budget","url":"{{SITE_URL}}/","applicationCategory":"HealthApplication","operatingSystem":"Any (web, mobile-first)","inLanguage":["en","hi","mr","pa"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Saans turns free satellite and weather data into a plan for each family member: the best hour to step out, the PM2.5 dose saved and its cigarette equivalent. It is an estimate, not medical advice.","featureList":["Hourly PM2.5 and ventilation (smog trapping) forecast","Upwind smoke detection from NASA FIRMS fires","Per-person plans with dose saved in cigarette equivalents","Room and air-purifier calculator","Trips ledger: emissions versus what you breathe","Camera Sky Check haze score","English, Hindi, Marathi and Punjabi with read-aloud"],"screenshot":"{{SITE_URL}}/og.jpg"}
-</script>
-<style>html{font-size:18px}body{color:#1b2559;background:linear-gradient(#e3ecff 0%,#f4f1ff 55%,#fff1e6 100%);min-height:100vh;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.shell{max-width:28rem;margin:0 auto;padding:1rem}.shell-hero{color:#fff;background:linear-gradient(#8f8df2 0%,#d3a9f0 55%,#ffd6c4 100%);border-radius:36px;min-height:22rem;padding:1.25rem;box-shadow:0 20px 50px #3f51b540}.shell-hero h1{letter-spacing:-.02em;margin:.25rem 0 0;font-size:6.5rem;font-weight:200;line-height:.95}.shell-hero p{max-width:20rem;margin:.75rem 0 0;font-size:1.05rem;line-height:1.4}.shell-card{background:#fff;border-radius:28px;margin-top:1rem;padding:1rem 1.25rem;box-shadow:0 8px 30px #3f51b51a}.shell-card h2{margin:0 0 .5rem;font-size:1.15rem}.shell-card ul{margin:0;padding-left:1.2rem;line-height:1.55}</style>
-<script src="/fonts.js" defer></script>
-  <script type="module" crossorigin src="/assets/index-QMX8L_oL.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CHbi1pYA.css">
-</head>
-<body>
-<div id="root">
-  <main class="shell">
-    <section class="shell-hero" aria-label="Saans">
-      <h1>Saans</h1>
-      <p><strong>Family Breath Budget</strong></p>
-      <p>When should each person in your family step out, and what does the air cost their lungs? Saans turns free satellite and weather data into a plan for everyone.</p>
-    </section>
-    <section class="shell-card">
-      <h2>What Saans does</h2>
-      <ul>
-        <li>Shows the best hour to go outside, from hourly PM2.5 and how well the air is mixing.</li>
-        <li>Warns when smoke from upwind fires (NASA FIRMS) could reach you.</li>
-        <li>Gives each family member a plan, with the PM2.5 dose saved and its cigarette equivalent.</li>
-        <li>Calculates what closed windows and an air purifier do for a room.</li>
-        <li>Works in English, Hindi, Marathi and Punjabi.</li>
-      </ul>
-    </section>
-    <noscript><p class="shell-card">Saans needs JavaScript to show live air quality. Estimates only, not medical advice.</p></noscript>
-  </main>
-</div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#4F8DF5" />
+    <title>Saans – Family Breath Budget | Air quality plans for every family member</title>
+    <meta
+      name="description"
+      content="Saans turns free satellite and weather data into a plan for each family member: the best hour to step out, the dose of PM2.5 saved, and what it equals in cigarettes. English, Hindi, Marathi and Punjabi."
+    />
+    <link rel="canonical" href="{{SITE_URL}}/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Saans" />
+    <meta property="og:title" content="Saans – Family Breath Budget" />
+    <meta
+      property="og:description"
+      content="When should each person in your family step out, and what does the air cost their lungs? Free satellite and weather data, explained in cigarettes."
+    />
+    <meta property="og:url" content="{{SITE_URL}}/" />
+    <meta property="og:image" content="{{SITE_URL}}/og.jpg" />
+    <meta
+      property="og:image:alt"
+      content="Saans app screens showing a sky that changes with air quality, hourly air quality and a per-person plan"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Saans – Family Breath Budget" />
+    <meta
+      name="twitter:description"
+      content="A breathing plan for each family member, from free satellite and weather data."
+    />
+    <meta name="twitter:image" content="{{SITE_URL}}/og.jpg" />
+    <link
+      rel="alternate"
+      type="text/plain"
+      href="/llms.txt"
+      title="Saans description for AI assistants"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Saans – Family Breath Budget",
+        "url": "{{SITE_URL}}/",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Any (web, mobile-first)",
+        "inLanguage": ["en", "hi", "mr", "pa"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Saans turns free satellite and weather data into a plan for each family member: the best hour to step out, the PM2.5 dose saved and its cigarette equivalent. It is an estimate, not medical advice.",
+        "featureList": [
+          "Hourly PM2.5 and ventilation (smog trapping) forecast",
+          "Upwind smoke detection from NASA FIRMS fires",
+          "Per-person plans with dose saved in cigarette equivalents",
+          "Room and air-purifier calculator",
+          "Trips ledger: emissions versus what you breathe",
+          "Camera Sky Check haze score",
+          "English, Hindi, Marathi and Punjabi with read-aloud"
+        ],
+        "screenshot": "{{SITE_URL}}/og.jpg"
+      }
+    </script>
+    <style>html{font-size:18px}body{color:#1b2559;background:linear-gradient(#e3ecff 0%,#f4f1ff 55%,#fff1e6 100%);min-height:100vh;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}.shell{max-width:28rem;margin:0 auto;padding:1rem}.shell-hero{color:#fff;background:linear-gradient(#8f8df2 0%,#d3a9f0 55%,#ffd6c4 100%);border-radius:36px;min-height:22rem;padding:1.25rem;box-shadow:0 20px 50px #3f51b540}.shell-hero h1{letter-spacing:-.02em;margin:.25rem 0 0;font-size:6.5rem;font-weight:200;line-height:.95}.shell-hero p{max-width:20rem;margin:.75rem 0 0;font-size:1.05rem;line-height:1.4}.shell-card{background:#fff;border-radius:28px;margin-top:1rem;padding:1rem 1.25rem;box-shadow:0 8px 30px #3f51b51a}.shell-card h2{margin:0 0 .5rem;font-size:1.15rem}.shell-card ul{margin:0;padding-left:1.2rem;line-height:1.55}</style>
+    <script src="/fonts.js" defer></script>
+    <script type="module" crossorigin src="/assets/index-CDLZlgr3.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CHbi1pYA.css">
+  </head>
+  <body>
+    <div id="root">
+      <main class="shell">
+        <section class="shell-hero" aria-label="Saans">
+          <h1>Saans</h1>
+          <p><strong>Family Breath Budget</strong></p>
+          <p>
+            When should each person in your family step out, and what does the air cost their lungs?
+            Saans turns free satellite and weather data into a plan for everyone.
+          </p>
+        </section>
+        <section class="shell-card">
+          <h2>What Saans does</h2>
+          <ul>
+            <li>
+              Shows the best hour to go outside, from hourly PM2.5 and how well the air is mixing.
+            </li>
+            <li>Warns when smoke from upwind fires (NASA FIRMS) could reach you.</li>
+            <li>
+              Gives each family member a plan, with the PM2.5 dose saved and its cigarette
+              equivalent.
+            </li>
+            <li>Calculates what closed windows and an air purifier do for a room.</li>
+            <li>Works in English, Hindi, Marathi and Punjabi.</li>
+          </ul>
+        </section>
+        <noscript
+          ><p class="shell-card">
+            Saans needs JavaScript to show live air quality. Estimates only, not medical advice.
+          </p></noscript
+        >
+      </main>
+    </div>
+  </body>
 </html>

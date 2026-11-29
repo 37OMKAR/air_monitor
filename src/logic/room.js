@@ -17,5 +17,10 @@ export function timeToCleanHours({ ach, cadr = 0, volume }) {
 export function roomEstimate({ ach, cadr = 0, volume, outdoorPm25 = null }) {
   const io = indoorOutdoorRatio({ ach, cadr, volume });
   const hours = timeToCleanHours({ ach, cadr, volume });
-  return { io, timeToCleanHours: hours, timeToCleanMinutes: hours * 60, indoorPm25: outdoorPm25 == null ? null : outdoorPm25 * io };
+  return {
+    io,
+    timeToCleanHours: hours,
+    timeToCleanMinutes: hours * 60,
+    indoorPm25: outdoorPm25 == null ? null : outdoorPm25 * io,
+  };
 }

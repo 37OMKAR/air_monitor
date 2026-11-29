@@ -26,8 +26,13 @@ describe('correct', () => {
     expect(applyCorrection([10, null, 20], 1.5)).toEqual([15, null, 30]);
   });
   it('pairs only the last 48 h up to now', () => {
-    const cams = {}, st = {};
-    for (let i = 0; i < 100; i++) { const k = `2026-11-${String(10 + Math.floor(i / 24)).padStart(2, '0')}T${String(i % 24).padStart(2, '0')}`; cams[k] = 10; st[k] = 20; }
+    const cams = {},
+      st = {};
+    for (let i = 0; i < 100; i++) {
+      const k = `2026-11-${String(10 + Math.floor(i / 24)).padStart(2, '0')}T${String(i % 24).padStart(2, '0')}`;
+      cams[k] = 10;
+      st[k] = 20;
+    }
     const keys = Object.keys(cams).sort();
     const now = keys[80];
     const p = pairSeries(st, cams, now, 48);

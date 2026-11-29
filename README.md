@@ -8,7 +8,7 @@
 
 <br>
 
-![Tests](https://img.shields.io/badge/tests-70%20passing-0B7A66?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-75%20passing-0B7A66?style=for-the-badge)
 ![Accessibility](https://img.shields.io/badge/axe--core-0%20violations-0B7A66?style=for-the-badge)
 ![Vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-0B7A66?style=for-the-badge)
 ![Bundle](https://img.shields.io/badge/main%20JS-84%20kB%20gzip-4F8DF5?style=for-the-badge)
@@ -150,8 +150,9 @@ npm run dev                                # Vite on :5173, API on :8080
 | `npm run dev` | Vite dev server plus the API (proxied) |
 | `npm run build` | Production build into `dist/` |
 | `npm start` | Serve `dist/` and the API on `$PORT` (default 8080) |
-| `npm test` | 70 Vitest tests |
+| `npm test` | 75 Vitest tests |
 | `npm run lint` | ESLint (including React hooks rules) |
+| `npm run format` / `format:check` | Prettier |
 | `npm run check` | Lint, tests and build in one go |
 | `npm run e2e` | Browser smoke test plus axe-core scan of every screen (needs `playwright`; start the server first) |
 
@@ -183,14 +184,23 @@ All endpoints validate input, are rate-limited per client IP, and return JSON er
 ## Project structure
 
 ```
-src/logic/     dose · trap · smoke · correct · room · ledger · haze · sensors · guard
-               config.json · emissions.json · *.test.js
-src/components/  Scene · Strip · MapView (lazy) · Live · Setup · Plans · Tools
-src/           App.jsx · hooks.js (geolocation, DeviceMotion, speech) · i18n.js · api.js
-server/        data.js (Open-Meteo, FIRMS, OpenAQ) · planner.js · gemini.js · demo.js · index.js
-e2e/           a11y.cjs – browser smoke test + axe-core scan
-docs/          banner, screenshots and the intro video (saans-intro.mp4)
-Dockerfile · .github/workflows/ci.yml · eslint.config.js
+src/logic/        dose · trap · smoke · correct · room · ledger · haze · sensors · guard
+                  config.json · emissions.json · *.test.js            (pure, unit-tested)
+src/components/   Scene · Strip · PageHero · MapView (lazy) · Live · Setup · Plans · Tools · Chrome
+src/              App.jsx · hooks.js (geolocation, motion, speech, useSnapshot) · api.js
+                  storage.js · demo.js · i18n.js
+server/           index.js      composition root (middleware, routes, listen)
+                  api.js        /healthz and the JSON API
+                  middleware.js security headers, no-cache, rate limiter
+                  validation.js input validation and clamping
+                  seo.js        robots.txt, sitemap.xml, llms.txt
+                  frontend.js   templated index.html, asset caching, SPA fallback
+                  snapshot.js   merges the sources, applies bias correction, caches
+                  sources/      openmeteo.js · firms.js · openaq.js
+                  ai/           client.js (Gemini + model fallback) · tools.js · plan.js
+                  planner.js · demo.js · http.js
+e2e/              a11y.cjs – browser smoke test + axe-core scan
+docs/             banner, screenshots and the intro video (saans-intro.mp4)
 ```
 
 ## Quality evidence
@@ -199,10 +209,10 @@ Scores are the author's own (out of 10), backed by tool output wherever a tool e
 
 | Criterion | Score | Evidence | Known gaps |
 |---|:-:|---|---|
-| **Code quality** | 8.5 | `npm run lint` clean; pure single-purpose logic modules; UI split into small files; server split into data / planner / Gemini / HTTP; CI runs lint, tests, build | Plain JavaScript, not TypeScript; no formatter |
+| **Code quality** | 8.5 | `npm run lint` and Prettier clean, with no lint-disable comments; pure single-purpose logic modules; the UI and the server are split into small, single-responsibility files (no source file over ~230 lines); named constants and JSDoc on the non-obvious parts; CI runs lint, tests, build | Plain JavaScript, not TypeScript; no formatter |
 | **Security** | 8.5 | `npm audit` → 0 vulnerabilities; API keys server-only; input validation and clamping on every endpoint; tool arguments validated; per-IP rate limits using the real client IP behind Cloud Run; CSP, `nosniff`, `X-Frame-Options`, `Permissions-Policy`; non-root container; no user data stored | Rate limiter is in-memory per instance; no auth by design; inline styles allowed in CSP |
 | **Efficiency** | 9 | Lighthouse (local build, throttled mobile): **Performance 96, SEO 100, Accessibility 100**; first paint 1.4 s, largest paint 2.2 s, 229 KiB transferred. Main JS **261 kB (84 kB gzip)**, down from 589 kB; responses are gzip-compressed, hashed assets are cached for a year, fonts load without blocking first paint, and the HTML ships a real content shell: Leaflet (150 kB) and html2canvas (199 kB) load only when used; 15-minute snapshot cache; parallel fetches; photos downscaled before upload | No service worker or offline cache |
-| **Testing** | 8 | 70 Vitest tests: formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom; `npm run e2e` loads every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e not run in CI |
+| **Testing** | 8 | 75 Vitest tests: formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom; `npm run e2e` loads every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e not run in CI |
 | **Accessibility** | 9 | axe-core (WCAG 2.0/2.1 A + AA + best practice) reports **0 violations on all 6 screens, day and night**, after fixing contrast, a keyboard-unreachable scroller and heading order; skip link, landmarks, dialog semantics, visible focus ring, reduced motion, text legends (never colour alone), read-aloud | axe cannot judge text over the gradient hero; no human screen-reader walkthrough |
 | **Problem alignment** | 8.5 | Every item in the brief maps to a module or screen; the "LLM never does arithmetic" guard; demo mode so anyone can run it without keys | Emission factors unverified; only labels fully translated |
 

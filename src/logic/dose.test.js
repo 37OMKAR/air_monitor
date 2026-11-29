@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { doseOf, cigarettesFromDose, cigaretteDoseUg, breathingRate, ageGroup, doseSaved } from './dose.js';
+import {
+  doseOf,
+  cigarettesFromDose,
+  cigaretteDoseUg,
+  breathingRate,
+  ageGroup,
+  doseSaved,
+} from './dose.js';
 
 describe('dose', () => {
   it('cigarette = 22 µg/m³ × 16 m³ = 352 µg', () => {
@@ -15,10 +22,13 @@ describe('dose', () => {
   });
   it('Σ C × F × BR × hours', () => {
     const br = breathingRate('light', 35); // 1.2
-    const { dose } = doseOf([
-      { conc: 100, place: 'outdoor', activity: 'light', hours: 2 },
-      { conc: 100, place: 'indoor_closed', activity: 'rest', hours: 1 },
-    ], 35);
+    const { dose } = doseOf(
+      [
+        { conc: 100, place: 'outdoor', activity: 'light', hours: 2 },
+        { conc: 100, place: 'indoor_closed', activity: 'rest', hours: 1 },
+      ],
+      35,
+    );
     expect(dose).toBeCloseTo(100 * 1 * br * 2 + 100 * 0.5 * 0.5 * 1, 6);
   });
   it('children inhale less volume per hour than adults at the same activity', () => {

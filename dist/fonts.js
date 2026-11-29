@@ -2,6 +2,7 @@
 (function () {
   var l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;600;700&family=Inter:wght@400;500;600;700&display=swap';
+  l.href =
+    'https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;500;600;700&family=Inter:wght@400;500;600;700&display=swap';
   document.head.appendChild(l);
 })();

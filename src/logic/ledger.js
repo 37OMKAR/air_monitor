@@ -14,10 +14,14 @@ export function ledgerFor(choice, km, { conc, age = 30, table = emissions } = {}
   const hours = km / c.speed_kmh;
   const { dose, cigarettes } = doseOf([{ conc, place: c.place, activity: c.activity, hours }], age);
   return {
-    choice, label: c.label, km, minutes: hours * 60,
+    choice,
+    label: c.label,
+    km,
+    minutes: hours * 60,
     emit: { co2_g: c.co2_g_per_km * km, pm25_mg: c.pm25_mg_per_km * km },
     breathe: { doseUg: dose, cigarettes },
-    source: c.source, verified: c.verified,
+    source: c.source,
+    verified: c.verified,
   };
 }
 

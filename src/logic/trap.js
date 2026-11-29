@@ -18,7 +18,8 @@ export function classify(blhM, windKmh) {
 /** hours: [{ time, blh, wind }] → hourly strip */
 export function ventilationStrip(hours) {
   return hours.map((h) => {
-    if (h.blh == null || h.wind == null) return { time: h.time, vi: null, trapped: false, level: 'unknown' };
+    if (h.blh == null || h.wind == null)
+      return { time: h.time, vi: null, trapped: false, level: 'unknown' };
     return { time: h.time, ...classify(h.blh, h.wind) };
   });
 }
@@ -33,12 +34,20 @@ export function bestWindow(strip, { len = 2, dayStart = 6, dayEnd = 21 } = {}) {
   let best = null;
   for (let i = 0; i + len <= strip.length; i++) {
     const w = strip.slice(i, i + len);
-    if (w.some((s) => s.vi == null || hourOfDay(s.time) < dayStart || hourOfDay(s.time) > dayEnd)) continue;
+    if (w.some((s) => s.vi == null || hourOfDay(s.time) < dayStart || hourOfDay(s.time) > dayEnd))
+      continue;
     // must be consecutive hours (no day wrap)
     if (hourOfDay(w[len - 1].time) - hourOfDay(w[0].time) !== len - 1) continue;
     const mean = w.reduce((a, s) => a + s.vi, 0) / len;
     if (!best || mean > best.meanVi) {
-      best = { startIndex: i, start: w[0].time, endHour: hourOfDay(w[len - 1].time) + 1, startHour: hourOfDay(w[0].time), meanVi: mean, anyTrapped: w.some((s) => s.trapped) };
+      best = {
+        startIndex: i,
+        start: w[0].time,
+        endHour: hourOfDay(w[len - 1].time) + 1,
+        startHour: hourOfDay(w[0].time),
+        meanVi: mean,
+        anyTrapped: w.some((s) => s.trapped),
+      };
     }
   }
   return best;

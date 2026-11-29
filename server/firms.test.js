@@ -34,7 +34,12 @@ describe('FIRMS freshness and MODIS', () => {
   });
   it('reports the newest detection time', async () => {
     const { newestFire } = await import('./data.js');
-    expect(newestFire([{ date: '2026-11-28', time: '0830' }, { date: '2026-11-29', time: '0105' }])).toBe('2026-11-29T01:05Z');
+    expect(
+      newestFire([
+        { date: '2026-11-28', time: '0830' },
+        { date: '2026-11-29', time: '0105' },
+      ]),
+    ).toBe('2026-11-29T01:05Z');
     expect(newestFire([])).toBeNull();
   });
 });

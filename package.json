@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Saans – Family Breath Budget",
+  "description": "Saans \u2013 Family Breath Budget",
   "engines": {
     "node": ">=20.10"
   },
@@ -14,7 +14,9 @@
     "test": "vitest run",
     "lint": "eslint .",
     "e2e": "node e2e/a11y.cjs",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run format:check && npm run lint && npm test && npm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "compression": "^1.8.2",
@@ -36,6 +38,7 @@
     "globals": "^17.14.0",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
+    "prettier": "^3.10.1",
     "tailwindcss": "^3.4.19",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

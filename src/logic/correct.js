@@ -22,6 +22,11 @@ export const applyCorrection = (series, r) => series.map((v) => (v == null ? nul
 
 /** Pair station and CAMS series by time key, limited to `hours` before and including nowKey. */
 export function pairSeries(stationByKey, camsByKey, nowKey, hours = 48) {
-  const keys = Object.keys(camsByKey).filter((k) => k <= nowKey).sort().slice(-hours);
-  return keys.filter((k) => stationByKey[k] != null && camsByKey[k] != null).map((k) => ({ key: k, station: stationByKey[k], cams: camsByKey[k] }));
+  const keys = Object.keys(camsByKey)
+    .filter((k) => k <= nowKey)
+    .sort()
+    .slice(-hours);
+  return keys
+    .filter((k) => stationByKey[k] != null && camsByKey[k] != null)
+    .map((k) => ({ key: k, station: stationByKey[k], cams: camsByKey[k] }));
 }

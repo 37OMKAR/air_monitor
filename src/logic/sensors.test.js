@@ -1,9 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { modeFromSpeed, detectSteps, cadencePerMin, activityFromCadence, placeFromMode } from './sensors.js';
+import {
+  modeFromSpeed,
+  detectSteps,
+  cadencePerMin,
+  activityFromCadence,
+  placeFromMode,
+} from './sensors.js';
 
 const walk = (hz, seconds, hzSample = 50) => {
   const s = [];
-  for (let i = 0; i < seconds * hzSample; i++) { const t = (i / hzSample) * 1000; s.push({ t, mag: 9.81 + 3 * Math.sin(2 * Math.PI * hz * (t / 1000)) }); }
+  for (let i = 0; i < seconds * hzSample; i++) {
+    const t = (i / hzSample) * 1000;
+    s.push({ t, mag: 9.81 + 3 * Math.sin(2 * Math.PI * hz * (t / 1000)) });
+  }
   return s;
 };
 describe('sensors', () => {
