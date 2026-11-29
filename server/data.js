@@ -20,20 +20,41 @@ export async function fetchOpenMeteo(lat, lon) {
   return { aq, wx };
 }
 
-export async function fetchFires(lat, lon, key) {
-  if (!key) return { status: 'no_key', fires: [] };
-  const [w, s, e, n] = [lon - 4, lat - 4, lon + 4, lat + 4].map((v) => v.toFixed(3));
-  const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_SNPP_NRT/${w},${s},${e},${n}/1`;
-  const text = await (await J(url)).text();
+/** Parse a FIRMS area-API CSV into fire records (low-confidence detections dropped). */
+export function parseFirmsCsv(text) {
   const [head, ...rows] = text.trim().split('\n');
   if (!head.startsWith('latitude')) throw new Error('FIRMS: ' + text.slice(0, 120));
   const cols = head.split(',');
   const ix = (c) => cols.indexOf(c);
-  const fires = rows.map((r) => r.split(',')).map((c) => ({
+  return rows.map((r) => r.split(',')).map((c) => ({
     lat: Number(c[ix('latitude')]), lon: Number(c[ix('longitude')]),
     frp: Number(c[ix('frp')]), confidence: c[ix('confidence')], date: c[ix('acq_date')], time: c[ix('acq_time')],
-  })).filter((f) => f.confidence !== 'l' && Number.isFinite(f.lat));
-  return { status: 'ok', fires };
+  })).filter((f) => f.confidence !== 'l' && Number.isFinite(f.lat) && Number.isFinite(f.lon));
+}
+
+/** Two satellites often see the same fire: keep one detection per ~400 m cell (strongest FRP). */
+export function dedupeFires(fires, cell = 0.004) {
+  const best = new Map();
+  for (const f of fires) {
+    const k = `${Math.round(f.lat / cell)}:${Math.round(f.lon / cell)}`;
+    if (!best.has(k) || (f.frp || 0) > (best.get(k).frp || 0)) best.set(k, f);
+  }
+  return [...best.values()];
+}
+
+// VIIRS S-NPP is listed by FIRMS as available only until 2 Nov 2026, so we use the NOAA-20 and NOAA-21 VIIRS feeds.
+export const FIRMS_SOURCES = (process.env.FIRMS_SOURCES || 'VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT').split(',').map((x) => x.trim()).filter(Boolean);
+
+export async function fetchFires(lat, lon, key, sources = FIRMS_SOURCES) {
+  if (!key) return { status: 'no_key', fires: [] };
+  const [w, s, e, n] = [lon - 4, lat - 4, lon + 4, lat + 4].map((v) => v.toFixed(3));
+  const results = await Promise.allSettled(sources.map(async (src) => {
+    const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${src}/${w},${s},${e},${n}/1`;
+    return parseFirmsCsv(await (await J(url)).text());
+  }));
+  const ok = results.filter((r) => r.status === 'fulfilled');
+  if (!ok.length) throw new Error(results[0].reason?.message || 'FIRMS unavailable');
+  return { status: ok.length === results.length ? 'ok' : `partial (${ok.length}/${results.length} feeds)`, fires: dedupeFires(ok.flatMap((r) => r.value)) };
 }
 
 /** OpenAQ v3: nearest PM2.5 station within 25 km, last 48 h hourly means. */

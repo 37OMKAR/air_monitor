@@ -9,7 +9,7 @@ export function MapView({ snap, here }) {
     const { lat, lon } = snap.meta;
     const map = L.map(el.current).setView([lat, lon], 6);
     const d = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
-    L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/${d}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`, { maxNativeZoom: 9, maxZoom: 11, attribution: 'NASA GIBS' }).addTo(map);
+    L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${d}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg`, { maxNativeZoom: 9, maxZoom: 11, attribution: 'NASA GIBS' }).addTo(map);
     const up = snap.hours[snap.nowIndex].d850;
     if (up != null) {
       const pts = [[lat, lon]]; for (let a = up - 30; a <= up + 30; a += 5) pts.push(destination(lat, lon, a, 400));

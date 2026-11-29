@@ -8,7 +8,7 @@
 
 <br>
 
-![Tests](https://img.shields.io/badge/tests-58%20passing-0B7A66?style=for-the-badge)
+![Tests](https://img.shields.io/badge/tests-61%20passing-0B7A66?style=for-the-badge)
 ![Accessibility](https://img.shields.io/badge/axe--core-0%20violations-0B7A66?style=for-the-badge)
 ![Vulnerabilities](https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-0B7A66?style=for-the-badge)
 ![Bundle](https://img.shields.io/badge/main%20JS-84%20kB%20gzip-4F8DF5?style=for-the-badge)
@@ -118,7 +118,7 @@ flowchart LR
 | `sensors.js` | Speed → mode; accelerometer peaks → steps/min → activity | Pure functions, unit-tested with synthetic signals. |
 | `guard.js` | Every number in model text must appear in a tool result | Handles `PM2.5`, 12-hour clock forms and Indic digits. |
 
-**Data sources (all free):** Open-Meteo Air Quality (`pm2_5`, `pm10`, `nitrogen_dioxide`, 2 days back, 5 forward) · Open-Meteo Forecast (`boundary_layer_height`, 10 m and 850 hPa wind, humidity) · NASA FIRMS `VIIRS_SNPP_NRT`, last day, ±4° box · OpenAQ v3 · NASA GIBS WMTS base layer.
+**Data sources (all free):** Open-Meteo Air Quality (`pm2_5`, `pm10`, `nitrogen_dioxide`, 2 days back, 5 forward) · Open-Meteo Forecast (`boundary_layer_height`, 10 m and 850 hPa wind, humidity) · NASA FIRMS VIIRS near-real-time from **NOAA-20 and NOAA-21** (S-NPP is listed by FIRMS as available only until 2 Nov 2026), last day, ±4° box, de-duplicated across satellites · OpenAQ v3 · NASA GIBS WMTS base layer.
 
 ## Quick start
 
@@ -142,7 +142,7 @@ npm run dev                                # Vite on :5173, API on :8080
 | `npm run dev` | Vite dev server plus the API (proxied) |
 | `npm run build` | Production build into `dist/` |
 | `npm start` | Serve `dist/` and the API on `$PORT` (default 8080) |
-| `npm test` | 58 Vitest tests |
+| `npm test` | 61 Vitest tests |
 | `npm run lint` | ESLint (including React hooks rules) |
 | `npm run check` | Lint, tests and build in one go |
 | `npm run e2e` | Browser smoke test plus axe-core scan of every screen (needs `playwright`; start the server first) |
@@ -153,6 +153,7 @@ npm run dev                                # Vite on :5173, API on :8080
 |---|---|---|
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/) | Rule-based English tips; no Sky Check description |
 | `GEMINI_MODEL` | optional, default `gemini-2.5-flash` | — |
+| `FIRMS_SOURCES` | optional, default `VIIRS_NOAA20_NRT,VIIRS_NOAA21_NRT` | — |
 | `FIRMS_KEY` | [NASA FIRMS MAP_KEY](https://firms.modaps.eosdis.nasa.gov/api/area/) | No fire or smoke layer |
 | `OPENAQ_KEY` | [OpenAQ](https://openaq.org/) | Uncorrected CAMS values |
 | `PORT` | optional, default `8080` | — |
@@ -192,7 +193,7 @@ Scores are the author's own (out of 10), backed by tool output wherever a tool e
 | **Code quality** | 8.5 | `npm run lint` clean; pure single-purpose logic modules; UI split into small files; server split into data / planner / Gemini / HTTP; CI runs lint, tests, build | Plain JavaScript, not TypeScript; no formatter |
 | **Security** | 8.5 | `npm audit` → 0 vulnerabilities; API keys server-only; input validation and clamping on every endpoint; tool arguments validated; per-IP rate limits using the real client IP behind Cloud Run; CSP, `nosniff`, `X-Frame-Options`, `Permissions-Policy`; non-root container; no user data stored | Rate limiter is in-memory per instance; no auth by design; inline styles allowed in CSP |
 | **Efficiency** | 8.5 | Main JS **261 kB (84 kB gzip)**, down from 589 kB: Leaflet (150 kB) and html2canvas (199 kB) load only when used; 15-minute snapshot cache; parallel fetches; photos downscaled before upload | No service worker or offline cache |
-| **Testing** | 8 | 58 Vitest tests: formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom; `npm run e2e` loads every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e not run in CI |
+| **Testing** | 8 | 61 Vitest tests: formulas, edge cases, mocked Gemini loop, number guard, HTTP validation, UI render tests under jsdom; `npm run e2e` loads every screen in a real browser | Live Open-Meteo / FIRMS / OpenAQ / Gemini and on-device sensors not exercised; e2e not run in CI |
 | **Accessibility** | 9 | axe-core (WCAG 2.0/2.1 A + AA + best practice) reports **0 violations on all 6 screens, day and night**, after fixing contrast, a keyboard-unreachable scroller and heading order; skip link, landmarks, dialog semantics, visible focus ring, reduced motion, text legends (never colour alone), read-aloud | axe cannot judge text over the gradient hero; no human screen-reader walkthrough |
 | **Problem alignment** | 8.5 | Every item in the brief maps to a module or screen; the "LLM never does arithmetic" guard; demo mode so anyone can run it without keys | Emission factors unverified; only labels fully translated |
 
